@@ -350,6 +350,7 @@ var bgSel={child:'',month:''};
 var bgNoPrep=false;
 var bgFmt='1';
 var bmDates=[];
+var bmTreat={};
 var LBK='schoolRegisterLastBill';
 function getLastBill(){try{return localStorage.getItem(LBK)||'';}catch(e){return '';}}
 function setLastBill(v){try{localStorage.setItem(LBK,String(v||''));}catch(e){}}
@@ -387,7 +388,8 @@ function billTab(){
    '<label>Treatment<select id="bmTr">'+Object.keys(PRICE).map(function(t){return '<option>'+t+'</option>';}).join('')+'<option value="-">Blank (leave empty)</option>'+'</select></label>'+
    '<label>Sessions in each bill<input type="number" id="bmSess" min="1" max="60" value="20"></label>'+
    '<label>Rate per session (\u20B9)<input type="number" id="bmRate" min="0" value="500"></label>'+
-   '<div style="grid-column:1/-1"><span style="font-size:.82rem;color:var(--mute)">Session dates for the table (optional, works with "Without fee entry"). Pick single dates or a range. Months are taken from the dates.</span>'+
+   '<label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:.9rem"><input type="checkbox" id="bmUseRate" style="width:auto;padding:0"> Use this rate for every session (also for saved fee entries)</label>'+
+   '<div style="grid-column:1/-1"><span style="font-size:.82rem;color:var(--mute)">Session dates for the table (optional). Pick single dates or a range. Months are taken from the dates. Use the small box on each date to choose that day\'s treatment (Default = the Treatment above).</span>'+
    '<div class="fgrid" style="margin-top:6px"><label>Pick a date<input type="date" id="bdOne"></label><button class="btn ghost" id="bdAdd" type="button">Add date</button>'+
    '<label>From<input type="date" id="bdFrom"></label><label>To<input type="date" id="bdTo"></label>'+
    '<label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:.9rem"><input type="checkbox" id="bdSun" checked style="width:auto;padding:0"> Skip Sundays</label>'+
@@ -444,10 +446,11 @@ function bindBill(){
   var bmTr=document.getElementById('bmTr');
   if(bmTr){bmTr.onchange=function(){if(PRICE[bmTr.value]!=null)document.getElementById('bmRate').value=PRICE[bmTr.value];};bmTr.onchange();}
   var bdList=document.getElementById('bdList');
-  function drawDates(){bmDates.sort();bdList.innerHTML=bmDates.length?bmDates.map(function(d){return '<span class="chip" style="margin:2px 4px 2px 0;padding:2px 8px;cursor:pointer" title="Click to remove" data-bd="'+d+'">'+sd(d)+' \u2715</span>';}).join(''):'<span style="color:var(--mute);font-size:.85rem">No dates chosen.</span>';}
+  function drawDates(){bmDates.sort();bdList.innerHTML=bmDates.length?bmDates.map(function(d){var cur=bmTreat[d]||'';return '<span class="chip" style="margin:2px 4px 2px 0;padding:2px 6px;display:inline-flex;align-items:center;gap:4px">'+sd(d)+' <select data-bt="'+d+'" aria-label="Treatment for '+sd(d)+'" style="width:auto;padding:1px 3px;font-size:.8rem"><option value="">Default</option>'+Object.keys(PRICE).map(function(t){return '<option'+(t===cur?' selected':'')+'>'+t+'</option>';}).join('')+'<option value="-"'+(cur==='-'?' selected':'')+'>Blank</option></select><span data-bd="'+d+'" style="cursor:pointer" title="Remove date">\u2715</span></span>';}).join(''):'<span style="color:var(--mute);font-size:.85rem">No dates chosen.</span>';}
   if(bdList){
     drawDates();
-    bdList.onclick=function(e){var d=e.target.getAttribute('data-bd');if(d){bmDates=bmDates.filter(function(x){return x!==d;});drawDates();}};
+    bdList.onclick=function(e){var d=e.target.getAttribute('data-bd');if(d){bmDates=bmDates.filter(function(x){return x!==d;});delete bmTreat[d];drawDates();}};
+    bdList.onchange=function(e){var d=e.target.getAttribute('data-bt');if(d){if(e.target.value)bmTreat[d]=e.target.value;else delete bmTreat[d];}};
     document.getElementById('bdAdd').onclick=function(){var v=document.getElementById('bdOne').value;if(!v){toast('Pick a date first');return;}if(bmDates.indexOf(v)<0)bmDates.push(v);drawDates();};
     document.getElementById('bdRange').onclick=function(){
       var a=document.getElementById('bdFrom').value,b=document.getElementById('bdTo').value,skip=document.getElementById('bdSun').checked;
@@ -455,7 +458,7 @@ function bindBill(){
       var d=new Date(a+'T00:00:00Z'),end=new Date(b+'T00:00:00Z'),n=0;
       while(d<=end&&n<400){var iso=d.toISOString().slice(0,10);if(!(skip&&d.getUTCDay()===0)&&bmDates.indexOf(iso)<0)bmDates.push(iso);d=new Date(d.getTime()+86400000);n++;}
       drawDates();};
-    document.getElementById('bdClear').onclick=function(){bmDates=[];drawDates();};
+    document.getElementById('bdClear').onclick=function(){bmDates=[];bmTreat={};drawDates();};
   }
   var bmGo=document.getElementById('bmGo');
   if(bmGo)bmGo.onclick=function(){
@@ -469,21 +472,42 @@ function bindBill(){
     if(picked.length)ms=MONTHS.filter(function(m){return picked.indexOf(m)>-1;});
     else for(var i=0;i<cnt;i++)ms.push(MONTHS[(st+i)%12]);
     var pdates=bmDates.slice().sort(),mOf=function(d){return MONTH_NAMES[+d.slice(5,7)-1];};
-    if(document.getElementById('bmNoFee').checked&&pdates.length&&!picked.length)ms=MONTHS.filter(function(m){return pdates.some(function(d){return mOf(d)===m;});});
+    if(pdates.length&&!picked.length)ms=MONTHS.filter(function(m){return pdates.some(function(d){return mOf(d)===m;});});
     var all=DB.fees.filter(function(r){return r.child===c;});
+    if(pdates.length)all=all.filter(function(r){return pdates.indexOf(r.date)>-1;});
+    if(document.getElementById('bmUseRate').checked){
+      var rt0=Number(document.getElementById('bmRate').value)||0;
+      all=all.map(function(r){var o=Object.assign({},r);o.amount=rt0;return o;});
+    }
+    var useR2=document.getElementById('bmUseRate').checked;
+    all=all.map(function(r){var t2=bmTreat[r.date];if(!t2)return r;var o=Object.assign({},r);o.treatment=t2;if(!useR2&&PRICE[t2]!=null)o.amount=PRICE[t2];return o;});
     var jobs,nf=document.getElementById('bmNoFee').checked,one=document.getElementById('bmOne').checked;
     if(nf){
       var tr=document.getElementById('bmTr').value,k=Math.min(60,Math.max(1,parseInt(document.getElementById('bmSess').value,10)||1)),rt=Number(document.getElementById('bmRate').value)||0;
-      var mk=function(mo,from,n,ds){var a=[];for(var q2=0;q2<n;q2++)a.push({child:c,month:mo,sessionNo:String(from+q2),date:(ds&&ds[q2])||'',treatment:tr,source:'Session',amount:rt});return a;};
+      var mk=function(mo,from,n,ds){var a=[];for(var q2=0;q2<n;q2++)var dt2=(ds&&ds[q2])||'',tx=(dt2&&bmTreat[dt2])||tr,useR=document.getElementById('bmUseRate').checked;a.push({child:c,month:mo,sessionNo:String(from+q2),date:dt2,treatment:tx,source:'Session',amount:(!useR&&bmTreat[dt2]&&PRICE[tx]!=null)?PRICE[tx]:rt});return a;};
       if(one){var dd=pdates.filter(function(d){return ms.indexOf(mOf(d))>-1;});jobs=[{c:c,rows:dd.length?mk(ms[0],1,dd.length,dd):mk(ms[0],1,k*ms.length)}];}
       else jobs=ms.map(function(m){var ds=pdates.filter(function(d){return mOf(d)===m;});return {c:c,rows:ds.length?mk(m,1,ds.length,ds):mk(m,1,k)};});
-    }else if(one){
-      jobs=[{c:c,rows:all.filter(function(r){return ms.indexOf(r.month)>-1;}).sort(bySession)}];
     }else{
-      jobs=ms.map(function(m){return {c:c,rows:all.filter(function(r){return r.month===m;}).sort(bySession)};});
+      var inM=function(r,m){return pdates.length?mOf(r.date)===m:r.month===m;};
+      if(one){
+        var rr=all.filter(function(r){return ms.some(function(m){return inM(r,m);});})
+          .sort(function(a,b){return String(a.date).localeCompare(String(b.date))||bySession(a,b);})
+          .map(function(r,i){var o=Object.assign({},r);o.sessionNo=String(i+1);return o;});
+        jobs=[{c:c,rows:rr}];
+      }else{
+        jobs=ms.map(function(m){
+          var rr=all.filter(function(r){return inM(r,m);})
+            .sort(function(a,b){return String(a.date).localeCompare(String(b.date))||bySession(a,b);})
+            .map(function(r,i){var o=Object.assign({},r);o.sessionNo=String(i+1);o.month=m;return o;});
+          return {c:c,rows:rr};
+        });
+      }
     }
     var res=makeBills([c],'',no,jobs);
     if(!res.count){toast('No fee entries for '+c+' in '+ms.join(', '));return;}
+    var emptyM=[];
+    if(!one)jobs.forEach(function(j,i){if(!j.rows.length)emptyM.push(ms[i]);});
+    if(emptyM.length)toast('No bill made for '+emptyM.join(', ')+' (no fees found)');
     if(res.last){setLastBill(res.last);var ls=document.getElementById('lbSet');if(ls)ls.value=res.last;}
     showMulti(res.html);
   };
