@@ -454,7 +454,21 @@ function bindBill(){
     bdList.onclick=function(e){var d=e.target.getAttribute('data-bd');if(d){bmDates=bmDates.filter(function(x){return x!==d;});delete bmTreat[d];drawDates();}};
     bdList.onchange=function(e){var d=e.target.getAttribute('data-bt');if(d){if(e.target.value)bmTreat[d]=e.target.value;else delete bmTreat[d];}};
     document.getElementById('bdAdd').onclick=function(){var v=document.getElementById('bdOne').value;if(!v){toast('Pick a date first');return;}if(bmDates.indexOf(v)<0)bmDates.push(v);drawDates();};
-    document.getElementById('bdRange').onclick=function(){
+  document.getElementById('bdRange').onclick=function(){
+  var a=document.getElementById('bdFrom').value,b=document.getElementById('bdTo').value,skip=document.getElementById('bdSun').checked;
+  if(!a){alert('From date chunein.');return;}
+  if(!b){alert('To date chunein.');return;}
+  if(a>b){var t=a;a=b;b=t;}
+  var p1=a.split('-'),p2=b.split('-');
+  var d=new Date(Date.UTC(+p1[0],+p1[1]-1,+p1[2])),end=new Date(Date.UTC(+p2[0],+p2[1]-1,+p2[2])),n=0,added=0;
+  while(d<=end&&n<400){
+    var iso=d.toISOString().slice(0,10);
+    if(!(skip&&d.getUTCDay()===0)&&bmDates.indexOf(iso)<0){bmDates.push(iso);added++;}
+    d=new Date(d.getTime()+86400000);n++;
+  }
+  drawDates();
+  toast(added+' dates add hui.');
+};
       var a=document.getElementById('bdFrom').value,b=document.getElementById('bdTo').value,skip=document.getElementById('bdSun').checked;
       if(!a||!b||a>b){toast('Pick a From date and a To date (To after From)');return;}
       var d=new Date(a+'T00:00:00Z'),end=new Date(b+'T00:00:00Z'),n=0;
