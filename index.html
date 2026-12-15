@@ -492,7 +492,7 @@ function bindBill(){
     }
     var useR2=document.getElementById('bmUseRate').checked;
     all=all.map(function(r){var t2=bmTreat[r.date];if(!t2)return r;var o=Object.assign({},r);o.treatment=t2;if(!useR2&&PRICE[t2]!=null)o.amount=PRICE[t2];return o;});
-    var jobs,nf=document.getElementById('bmNoFee').checked,one=document.getElementById('bmOne').checked;
+    var jobs,one=document.getElementById('bmOne').checked,nf=document.getElementById('bmNoFee').checked||(pdates.length>0&&!all.length);
     if(nf){
       var tr=document.getElementById('bmTr').value,k=Math.min(60,Math.max(1,parseInt(document.getElementById('bmSess').value,10)||1)),rt=Number(document.getElementById('bmRate').value)||0;
       var mk=function(mo,from,n,ds){var a=[];for(var q2=0;q2<n;q2++){var dt2=(ds&&ds[q2])||'',tx=(dt2&&bmTreat[dt2])||tr,useR=document.getElementById('bmUseRate').checked;a.push({child:c,month:mo,sessionNo:String(from+q2),date:dt2,treatment:tx,source:'Session',amount:(!useR&&bmTreat[dt2]&&PRICE[tx]!=null)?PRICE[tx]:rt});}return a;};
