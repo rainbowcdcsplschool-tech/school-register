@@ -386,7 +386,7 @@ function billTab(){
    '<label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:.9rem"><input type="checkbox" id="bmOne" style="width:auto;padding:0"> One single bill for all months</label>'+
    '<label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:.9rem"><input type="checkbox" id="bmNoFee" style="width:auto;padding:0"> Without fee entry (make bill from rate)</label>'+
    '<label>Treatment<select id="bmTr">'+Object.keys(PRICE).map(function(t){return '<option>'+t+'</option>';}).join('')+'<option value="-">Blank (leave empty)</option>'+'</select></label>'+
-   '<label>Sessions in each bill<input type="number" id="bmSess" min="1" max="60" value="20"></label>'+
+     '<label>Rate per session (\u20B9)<input type="number" id="bmRate" min="0" value="500"></label>'+
    '<label>Month total bill (\u20B9), day-wise table auto<input type="number" id="bmTotal" min="0" placeholder="e.g. 10000"></label>'+
 '<label>Financial year starts (April)<input type="number" id="bmFY" value="'+(new Date().getMonth()>=3?new Date().getFullYear():new Date().getFullYear()-1)+'"></label>'+
    '<label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:.9rem"><input type="checkbox" id="bmUseRate" style="width:auto;padding:0"> Use this rate for every session (also for saved fee entries)</label>'+
@@ -454,7 +454,21 @@ function bindBill(){
     bdList.onclick=function(e){var d=e.target.getAttribute('data-bd');if(d){bmDates=bmDates.filter(function(x){return x!==d;});delete bmTreat[d];drawDates();}};
     bdList.onchange=function(e){var d=e.target.getAttribute('data-bt');if(d){if(e.target.value)bmTreat[d]=e.target.value;else delete bmTreat[d];}};
     document.getElementById('bdAdd').onclick=function(){var v=document.getElementById('bdOne').value;if(!v){toast('Pick a date first');return;}if(bmDates.indexOf(v)<0)bmDates.push(v);drawDates();};
-  document.getElementById('bdRange').onclick=function(){
+    document.getElementById('bdRange').onclick=function(){
+  var a=document.getElementById('bdFrom').value,b=document.getElementById('bdTo').value,skip=document.getElementById('bdSun').checked;
+  if(!a){alert('From date chunein.');return;}
+  if(!b){alert('To date chunein.');return;}
+  if(a>b){var t=a;a=b;b=t;}
+  var p1=a.split('-'),p2=b.split('-');
+  var d=new Date(Date.UTC(+p1[0],+p1[1]-1,+p1[2])),end=new Date(Date.UTC(+p2[0],+p2[1]-1,+p2[2])),n=0,added=0;
+  while(d<=end&&n<400){
+    var iso=d.toISOString().slice(0,10);
+    if(!(skip&&d.getUTCDay()===0)&&bmDates.indexOf(iso)<0){bmDates.push(iso);added++;}
+    d=new Date(d.getTime()+86400000);n++;
+  }
+  drawDates();
+  toast(added+' dates add hui.');
+};
   var a=document.getElementById('bdFrom').value,b=document.getElementById('bdTo').value,skip=document.getElementById('bdSun').checked;
   if(!a){alert('From date chunein.');return;}
   if(!b){alert('To date chunein.');return;}
