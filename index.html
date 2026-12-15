@@ -387,7 +387,8 @@ function billTab(){
    '<label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:.9rem"><input type="checkbox" id="bmNoFee" style="width:auto;padding:0"> Without fee entry (make bill from rate)</label>'+
    '<label>Treatment<select id="bmTr">'+Object.keys(PRICE).map(function(t){return '<option>'+t+'</option>';}).join('')+'<option value="-">Blank (leave empty)</option>'+'</select></label>'+
    '<label>Sessions in each bill<input type="number" id="bmSess" min="1" max="60" value="20"></label>'+
-   '<label>Rate per session (\u20B9)<input type="number" id="bmRate" min="0" value="500"></label>'+
+   '<label>Month total bill (\u20B9), day-wise table auto<input type="number" id="bmTotal" min="0" placeholder="e.g. 10000"></label>'+
+'<label>Financial year starts (April)<input type="number" id="bmFY" value="'+(new Date().getMonth()>=3?new Date().getFullYear():new Date().getFullYear()-1)+'"></label>'+
    '<label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:.9rem"><input type="checkbox" id="bmUseRate" style="width:auto;padding:0"> Use this rate for every session (also for saved fee entries)</label>'+
    '<div style="grid-column:1/-1"><span style="font-size:.82rem;color:var(--mute)">Session dates for the table (optional). Pick single dates or a range. Months are taken from the dates. Use the small box on each date to choose that day\'s treatment (Default = the Treatment above).</span>'+
    '<div class="fgrid" style="margin-top:6px"><label>Pick a date<input type="date" id="bdOne"></label><button class="btn ghost" id="bdAdd" type="button">Add date</button>'+
@@ -513,6 +514,29 @@ function bindBill(){
           return {c:c,rows:rr};
         });
       }
+    }
+        var tot=Number((document.getElementById('bmTotal')||{}).value)||0;
+    if(tot>0){
+      var seq2=(document.getElementById('bdSeq').value||'OT').split(',').map(function(x){return x.trim().toUpperCase();}).filter(function(x){return PRICE[x]!=null;});
+      if(!seq2.length)seq2=['OT'];
+      var fy=parseInt(document.getElementById('bmFY').value,10)||new Date().getFullYear();
+      var useR3=document.getElementById('bmUseRate').checked,rt3=Number(document.getElementById('bmRate').value)||0;
+      var daysOf=function(m){
+        var ds=pdates.filter(function(d){return mOf(d)===m;});
+        if(ds.length)return ds;
+        var mi=MONTH_NAMES.indexOf(m),yr=mi>=3?fy:fy+1,n=new Date(Date.UTC(yr,mi+1,0)).getUTCDate(),a=[];
+        for(var d=1;d<=n;d++){var dt=new Date(Date.UTC(yr,mi,d));if(dt.getUTCDay()!==0)a.push(dt.toISOString().slice(0,10));}
+        return a;};
+      var build=function(mlist){
+        var rem=tot,a=[],i=0;
+        mlist.forEach(function(m){daysOf(m).forEach(function(d){
+          if(rem<=0)return;
+          var t=bmTreat[d]||seq2[i%seq2.length],p=useR3?rt3:PRICE[t];
+          if(p==null)p=rt3;
+          var amt=Math.min(p,rem);rem-=amt;i++;
+          a.push({child:c,month:m,sessionNo:String(i),date:d,treatment:t,source:'Session',amount:amt});});});
+        return a;};
+      jobs=one?[{c:c,rows:build(ms)}]:ms.map(function(m){return {c:c,rows:build([m])};});
     }
     var res=makeBills([c],'',no,jobs);
     if(!res.count){toast('No fee entries for '+c+' in '+ms.join(', '));return;}
