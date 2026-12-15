@@ -394,7 +394,8 @@ function billTab(){
    '<label>From<input type="date" id="bdFrom"></label><label>To<input type="date" id="bdTo"></label>'+
    '<label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:.9rem"><input type="checkbox" id="bdSun" checked style="width:auto;padding:0"> Skip Sundays</label>'+
    '<button class="btn ghost" id="bdRange" type="button">Add range</button><button class="btn ghost" id="bdClear" type="button">Clear dates</button></div>'+
-   '<div id="bdList" style="margin-top:6px"></div></div>'+
+  '<div class="fgrid" style="margin-top:6px"><label>Therapy cycle (comma se alag, din ke hisaab se)<input id="bdSeq" value="OT,ST,SE" placeholder="OT,ST,SE"></label><button class="btn ghost" id="bdCycle" type="button">Apply cycle to dates</button></div>'+
+'<div id="bdList" style="margin-top:6px"></div></div>'+
    '<div style="grid-column:1/-1"><span style="font-size:.82rem;color:var(--mute)">Or tick the exact months you want (this overrides First month and How many)</span><div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px">'+MONTHS.map(function(m){return '<label style="flex-direction:row;align-items:center;gap:5px;color:var(--ink);font-size:.9rem"><input type="checkbox" class="bmM" value="'+m+'" style="width:auto;padding:0"> '+m+'</label>';}).join('')+'</div></div>'+
    '<button class="btn" id="bmGo" type="button">Generate</button></div></div>'+
    '</div>'+
@@ -458,7 +459,17 @@ function bindBill(){
       var d=new Date(a+'T00:00:00Z'),end=new Date(b+'T00:00:00Z'),n=0;
       while(d<=end&&n<400){var iso=d.toISOString().slice(0,10);if(!(skip&&d.getUTCDay()===0)&&bmDates.indexOf(iso)<0)bmDates.push(iso);d=new Date(d.getTime()+86400000);n++;}
       drawDates();};
-    document.getElementById('bdClear').onclick=function(){bmDates=[];bmTreat={};drawDates();};
+    document.getElementById('bdCycle').onclick=function(){
+  var seq=document.getElementById('bdSeq').value.split(',').map(function(x){return x.trim().toUpperCase();}).filter(Boolean);
+  if(!seq.length){toast('Cycle likhein, jaise OT,ST,SE');return;}
+  var bad=seq.filter(function(x){return PRICE[x]==null&&x!=='-';});
+  if(bad.length){toast('Galat treatment: '+bad.join(', '));return;}
+  if(!bmDates.length){toast('Pehle dates add karein');return;}
+  bmDates.sort();
+  bmDates.forEach(function(d,i){bmTreat[d]=seq[i%seq.length];});
+  drawDates();
+  toast('Cycle lag gaya. Chaho to kisi date ka treatment alag se badal sakte ho.');
+};
   }
   var bmGo=document.getElementById('bmGo');
   if(bmGo)bmGo.onclick=function(){
