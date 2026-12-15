@@ -271,12 +271,12 @@ function uploadAllLocal(){
   Object.keys(MOD).forEach(function(k){total+=DB[k].length;});
   if(!total){toast('No local entries found to upload.');return;}
   if(!confirm('This will upload all '+total+' entries currently saved in this browser to your Google Sheet. Only click this once to avoid duplicate rows. Continue?'))return;
-  
+
   syncing=true;
   var ub=document.getElementById('uploadAllBtn');
   var sb=document.getElementById('syncBtn');
   ub.disabled=true;sb.disabled=true;
-  
+
   var sent=0;
   var chain=Promise.resolve();
   Object.keys(MOD).forEach(function(k){
@@ -290,7 +290,7 @@ function uploadAllLocal(){
       });
     });
   });
-  
+
   chain.then(function(){
     save();
     toast('Uploaded all '+total+' entries to Google Sheet!');
@@ -677,23 +677,34 @@ function fieldInput(f,val){
     return '<select name="'+f.k+'">'+opts+'</select>';
   }
   var listAttr='';
-  if(f.dl==='children'){
-    var names=(DB.children||[]).map(function(c){return c.name;}).filter(Boolean);
-    listAttr=' list="dlChildren"';
-  }
+  if(f.dl==='children')listAttr=' list="dlChildren"';
+  else if(f.dl==='teachers')listAttr=' list="teachers"';
   return '<input name="'+f.k+'" type="'+(f.t==='num'?'number" step="0.01" min="0':'text')+'" value="'+esc(v)+'"'+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+listAttr+(f.opt?'':' required')+'>';
+}
+
+function allTeachers(){
+  var teachers=[];
+  (DB.children||[]).forEach(function(c){
+    String(c.teacher||'').split(',').forEach(function(t){t=t.trim();if(t&&teachers.indexOf(t)<0)teachers.push(t);});
+  });
+  (DB.attendance||[]).forEach(function(a){
+    if(a.teacher&&teachers.indexOf(a.teacher)<0)teachers.push(a.teacher);
+  });
+  return teachers;
 }
 
 function drawModule(k){
   var m=MOD[k];
   var cur=editIdx!=null&&DB[k][editIdx]?DB[k][editIdx]:null;
   var childOpts=(DB.children||[]).map(function(c){return '<option value="'+esc(c.name)+'">';}).join('');
+  var teacherOpts=allTeachers().map(function(t){return '<option value="'+esc(t)+'">';}).join('');
   var formFields=m.fields.map(function(f){
     var defVal=cur?cur[f.k]:(f.t==='date'?today:(f.k==='month'?MONTH_NAMES[new Date().getMonth()]:''));
     return '<label>'+esc(f.l)+fieldInput(f,defVal)+'</label>';
   }).join('');
   var html='<div class="panel"><h2>'+(cur?'Edit ':'Add ')+esc(m.title)+'</h2>'+
     '<datalist id="dlChildren">'+childOpts+'</datalist>'+
+    '<datalist id="teachers">'+teacherOpts+'</datalist>'+
     '<form id="modForm">'+formFields+
     '<div style="display:flex;gap:8px;align-items:end"><button class="btn" type="submit">'+(cur?'Update':'Save entry')+'</button>'+
     (cur?'<button class="btn ghost" type="button" onclick="editIdx=null;draw()">Cancel</button>':'')+'</div></form></div>';
@@ -724,7 +735,8 @@ function drawModule(k){
   }
   html+='</tbody>';
   if(!m.plain){
-    html+='<tfoot><tr><td colspan="'+m.fields.findIndex(function(f){return f.t==='num';})+'">Total</td><td class="n">'+inr(sumAmt(list))+'</td><td colspan="'+(m.fields.length-m.fields.findIndex(function(f){return f.t==='num';}))+'"></td></tr></tfoot>';
+    var ni=m.fields.findIndex(function(f){return f.t==='num';});
+    html+='<tfoot><tr><td colspan="'+ni+'">Total</td><td class="n">'+inr(sumAmt(list))+'</td><td colspan="'+(m.fields.length-ni)+'"></td></tr></tfoot>';
   }
   html+='</table></div></div>';
   document.getElementById('view').innerHTML=html;
@@ -743,13 +755,16 @@ function drawModule(k){
     e.preventDefault();
     var obj={};
     m.fields.forEach(function(f){obj[f.k]=frm.elements[f.k]?frm.elements[f.k].value.trim():'';});
+    var rec;
     if(cur){
       DB[k][editIdx]=Object.assign({},cur,obj);
+      rec=DB[k][editIdx];
       editIdx=null;
     }else{
       DB[k].unshift(obj);
+      rec=obj;
     }
-    save();draw();sendToSheet(k,cur?DB[k][realIdx||0]:obj);
+    save();draw();sendToSheet(k,rec);
   };
 }
 
@@ -760,13 +775,7 @@ function delRow(k,idx){
 }
 
 function drawAttendance(){
-  var teachers=[];
-  (DB.children||[]).forEach(function(c){
-    String(c.teacher||'').split(',').forEach(function(t){t=t.trim();if(t&&teachers.indexOf(t)<0)teachers.push(t);});
-  });
-  (DB.attendance||[]).forEach(function(a){
-    if(a.teacher&&teachers.indexOf(a.teacher)<0)teachers.push(a.teacher);
-  });
+  var teachers=allTeachers();
   if(!attSel.teacher&&teachers.length)attSel.teacher=teachers[0];
 
   var tOpts=teachers.map(function(t){return '<option value="'+esc(t)+'"'+(attSel.teacher===t?' selected':'')+'>'+esc(t)+'</option>';}).join('');
@@ -851,6 +860,6 @@ function draw(){
 }
 
 boot();
-<\/script>
+</script>
 </body>
 </html>
