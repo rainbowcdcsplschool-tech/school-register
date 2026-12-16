@@ -324,7 +324,7 @@ function syncNow(quiet){
    .then(function(){syncing=false;b.disabled=false;ub.disabled=false;b.textContent='\u21BB Sync';});
 }
 
-var CENTER={name:'Rainbow Child Development Center',addr:'1st Floor, A Block, Govt. Hospital, H No. 10, Gali Number 1, Opp. Burari Road, Saroop Vihar, Kaushik Enclave, Indraprasth Colony, Burari, Delhi, 110084',mobile:'076783 12089'};
+var CENTER={name:'RAINBOW CHILD DEVELOPMENT CENTER',addr:'H. No 10, Gali No. 1, 1st Floor, A-Block, Kaushik Enclave, Opp. Burari Govt. hospital, Burari, Delhi-110084',mobile:'011 35729549',email:'rainbowcdcsplschool@gmail.com',doc:'Dr. Dilip kumar',role:'Speech Therapist',reg:'Reg. No.:-B10196'};
 var ONES=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],TENS=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
 function two(n){return n<20?ONES[n]:TENS[Math.floor(n/10)]+(n%10?' '+ONES[n%10]:'');}
 function three(n){return (n>=100?ONES[Math.floor(n/100)]+' Hundred'+(n%100?' ':''):'')+(n%100?two(n%100):'');}
@@ -623,10 +623,12 @@ function drawBillGen(){
   var h='<div class="panel"><h2>Bill Generator</h2>'+
     '<datalist id="bmKids">'+childOpts+'</datalist>'+
     '<div class="fgrid">'+
-      '<label>Bill no.<input id="bmNo" value="'+esc(st.no||'5093')+'"></label>'+
+      '<label>Bill no.<input id="bmNo" value="'+esc(st.no||'8003')+'"></label>'+
       '<label>Prepared on<input type="date" id="bmPrep" value="'+today+'"></label>'+
+      '<label>Therapist / Doctor<input id="bmDoc" value="'+esc(st.doc||'Dr. Dilip kumar')+'"></label>'+
+      '<label>Designation &amp; Reg. No.<input id="bmRole" value="'+esc(st.role||'Speech Therapist | Reg. No.:-B10196')+'"></label>'+
       '<label>Child name<input id="bmChild" list="bmKids" placeholder="Select or type child name"></label>'+
-      '<label>Age<input id="bmAge" placeholder="e.g. 6 years"></label>'+
+      '<label>Age<input id="bmAge" placeholder="e.g. 4 year 10 month"></label>'+
       '<label>Address<input id="bmAddr" placeholder="Parent / child address"></label>'+
       '<label>Month<select id="bmMonth">'+MONTH_NAMES.map(function(m,i){return '<option value="'+m+'"'+(i===new Date().getMonth()?' selected':'')+'>'+m+'</option>';}).join('')+'</select></label>'+
     '</div></div>'+
@@ -753,46 +755,95 @@ function bindBill(){
         return {date:d,session:String(i+1),therapy:tr,charge:c};
       });
     }
-    saveBm({no:document.getElementById('bmNo').value.trim()});
+    saveBm({no:document.getElementById('bmNo').value.trim(),doc:document.getElementById('bmDoc').value.trim(),role:document.getElementById('bmRole').value.trim()});
     renderBillPreview();
   };
   drawDates();
 }
 
 function renderBillPreview(){
-  var no=document.getElementById('bmNo').value.trim()||'5093';
+  var no=document.getElementById('bmNo').value.trim()||'8003';
   var prep=fmtD(document.getElementById('bmPrep').value||today);
+  var doc=document.getElementById('bmDoc').value.trim()||CENTER.doc;
+  var roleParts=(document.getElementById('bmRole').value.trim()||'Speech Therapist | Reg. No.:-B10196').split('|');
   var child=document.getElementById('bmChild').value.trim()||'Student';
   var age=document.getElementById('bmAge').value.trim();
   var addr=document.getElementById('bmAddr').value.trim();
   var paid=Number(document.getElementById('bmPaid').value)||0;
   var gross=bmRows.reduce(function(a,r){return a+(Number(r.charge)||0);},0);
-  var bal=gross-paid;
 
-  var rowsHtml=bmRows.map(function(r,i){
-    return '<tr><td style="text-align:center">'+(i+1)+'</td><td>'+fmtD(r.date)+'</td><td style="text-align:center">'+esc(r.session)+'</td><td>'+esc(r.therapy)+'</td><td class="n">'+inr(r.charge)+'</td></tr>';
-  }).join('');
+  var minRows=Math.max(28,bmRows.length);
+  var rowsHtml='';
+  for(var i=0;i<minRows;i++){
+    var r=bmRows[i];
+    if(r){
+      rowsHtml+='<tr><td style="text-align:center;padding:3px 6px">'+(i+1)+'</td><td style="text-align:center;padding:3px 6px">'+fmtD(r.date)+'</td><td style="text-align:center;padding:3px 6px">'+esc(r.therapy)+'</td><td style="padding:3px 8px"><div style="display:flex;justify-content:space-between"><span>INR</span><span>'+(Number(r.charge)||0)+'</span></div></td></tr>';
+    }else{
+      rowsHtml+='<tr><td style="text-align:center;padding:3px 6px">'+(i+1)+'</td><td></td><td></td><td></td></tr>';
+    }
+  }
 
   var h='<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">'+
     '<h2>Bill Preview (Bill #'+esc(no)+')</h2>'+
     '<div style="display:flex;gap:8px"><button type="button" class="btn" onclick="openPrintableBill()">Print / Save PDF</button></div></div>'+
-    '<div id="printableSheet" class="sheet" style="border:1px solid #ccc">'+
-      '<div class="rb"></div>'+
-      '<div class="bh"><h2>'+esc(CENTER.name)+'</h2><p>'+esc(CENTER.addr)+'</p><p><b>Mobile:</b> '+esc(CENTER.mobile)+'</p></div>'+
-      '<h3>THERAPY BILL</h3>'+
-      '<div class="meta"><div><b>Bill no.:</b> '+esc(no)+'</div><div><b>Prepared on:</b> '+prep+'</div></div>'+
-      '<div class="meta"><div><b>Student name:</b> '+esc(child)+'</div>'+(age?'<div><b>Age:</b> '+esc(age)+'</div>':'')+'</div>'+
-      (addr?'<div class="meta"><div><b>Address:</b> '+esc(addr)+'</div></div>':'')+
-      '<table><thead><tr><th>S.No.</th><th>Date</th><th>Session</th><th>Therapy / Details</th><th class="n">Charges (₹)</th></tr></thead>'+
-      '<tbody>'+rowsHtml+'</tbody>'+
-      '<tfoot>'+
-        '<tr><td colspan="4" class="n">Gross Total</td><td class="n">'+inr(gross)+'</td></tr>'+
-        '<tr><td colspan="4" class="n">Advance / Paid</td><td class="n">'+inr(paid)+'</td></tr>'+
-        '<tr><td colspan="4" class="n">Balance Due</td><td class="n">'+inr(bal)+'</td></tr>'+
-      '</tfoot></table>'+
-      '<p><b>Amount in words:</b> Rupees '+words(gross)+' only</p>'+
-      '<div class="sign"><div>Parent / Guardian signature</div><div>Authorised signature (Amit Saini, Principal)</div></div>'+
-      '<p class="ty">Thank you.</p>'+
+    '<div id="printableSheet" class="sheet" style="padding:8mm 10mm;font-size:12px;line-height:1.35">'+
+      '<div style="border:2px solid #111">'+
+        '<div style="text-align:center;font-size:21px;font-weight:800;padding:6px 4px;border-bottom:2px solid #111;letter-spacing:.3px">'+esc(CENTER.name)+'</div>'+
+        '<div style="display:flex;border-bottom:2px solid #111">'+
+          '<div style="width:45%;padding:6px 8px;border-right:2px solid #111;font-weight:700;font-size:12.5px">'+
+            '<div>'+esc(doc)+'</div>'+
+            roleParts.map(function(p){return '<div>'+esc(p.trim())+'</div>';}).join('')+
+            '<div style="margin-top:6px;display:flex;align-items:baseline;gap:12px"><span>Bill No.:-</span><span style="font-size:26px;font-weight:800;line-height:1">'+esc(no)+'</span></div>'+
+          '</div>'+
+          '<div style="width:55%;padding:6px 8px;font-size:12px">'+
+            '<div>H. No 10, Gali No. 1, 1st Floor, A-Block</div>'+
+            '<div>Kaushik Enclave, Opp. Burari Govt.</div>'+
+            '<div>hospital, Burari, Delhi-110084</div>'+
+            '<div>Mo.:-'+esc(CENTER.mobile)+'</div>'+
+            '<div>E-mail-'+esc(CENTER.email)+'</div>'+
+          '</div>'+
+        '</div>'+
+        '<div style="padding:6px 12px;font-weight:700;font-size:11.5px">'+
+          '<div style="display:flex;justify-content:space-between;max-width:520px;margin:0 auto 3px"><span>Student Name.:- &nbsp;'+esc(child)+'</span><span>Age.:- &nbsp;&nbsp;'+esc(age)+'</span></div>'+
+          '<div style="text-align:center">Address.:- &nbsp;&nbsp;'+esc(addr)+'</div>'+
+        '</div>'+
+        '<div style="padding:4px 8px 6px;font-weight:700;font-size:11px;border-bottom:2px solid #111">'+
+          '<div>1.Occupational Therapy=OT</div>'+
+          '<div>2.Speech Therapy=ST</div>'+
+          '<div>3.Special Education=SE</div>'+
+        '</div>'+
+        '<table style="width:100%;border-collapse:collapse;margin:0;font-size:11.5px;font-weight:700">'+
+          '<thead><tr>'+
+            '<th style="width:52px;text-align:center;background:#fff;border:1px solid #111;border-left:0;padding:4px">S. No.</th>'+
+            '<th style="width:130px;text-align:center;background:#fff;border:1px solid #111;padding:4px">Date</th>'+
+            '<th style="width:185px;text-align:center;background:#fff;border:1px solid #111;padding:4px">TREATMENT/SESSION</th>'+
+            '<th style="text-align:center;background:#fff;border:1px solid #111;border-right:0;padding:4px">CHARGES FOR THE THERAPY(RS)</th>'+
+          '</tr></thead>'+
+          '<tbody>'+rowsHtml+'</tbody>'+
+          '<tfoot><tr>'+
+            '<td style="background:#fff;border:1px solid #111;border-left:0;padding:4px"></td>'+
+            '<td style="background:#fff;border:1px solid #111;padding:4px"></td>'+
+            '<td style="background:#fff;border:1px solid #111;text-align:center;padding:4px">total.:</td>'+
+            '<td style="background:#fff;border:1px solid #111;border-right:0;text-align:center;padding:4px">'+gross.toFixed(2)+'</td>'+
+          '</tr></tfoot>'+
+        '</table>'+
+        '<div style="padding:6px 8px 8px;border-top:1px solid #111;font-weight:700;font-size:11.5px">'+
+          '<div>TOTAL CHARGES OF SERVICES/ITEMS</div>'+
+          '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:4px">'+
+            '<div style="padding-left:60px">'+
+              '<div>NET AMOUNT.:- &nbsp;'+gross.toFixed(2)+'</div>'+
+              '<div>AMOUNT PAID.:- &nbsp;'+paid.toFixed(2)+'</div>'+
+              '<div style="padding-left:38px">AMOUNT IN WORD.:- &nbsp;'+words(gross)+' only</div>'+
+            '</div>'+
+            '<div style="text-align:center;padding-right:16px">'+
+              '<div style="font-style:italic;color:#555;margin-bottom:2px">Authorised Signatory</div>'+
+              '<div style="color:#2b3a67;font-size:13px">Rainbow</div>'+
+              '<div style="color:#2b3a67;font-size:10.5px">Child Development Centre &amp; Spl. School</div>'+
+            '</div>'+
+          '</div>'+
+          '<div style="text-align:center;margin-top:14px">Prepare on date:- &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+prep+'</div>'+
+        '</div>'+
+      '</div>'+
     '</div></div>';
   document.getElementById('bmPreview').innerHTML=h;
 }
