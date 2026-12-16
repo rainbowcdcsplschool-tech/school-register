@@ -628,8 +628,9 @@ function drawBillGen(){
   var h='<div class="panel"><h2>Bill Generator (Multi-Month &amp; Multi-Therapist)</h2>'+
     '<datalist id="bmKids">'+childOpts+'</datalist>'+
     '<div class="fgrid">'+
-      '<label>Starting Bill No.<input id="bmNo" value="'+esc(st.no||'8003')+'"></label>'+
-      '<label>Prepared on<input type="date" id="bmPrep" value="'+today+'"></label>'+
+      '<label>Starting Bill No. (blank = empty)<input id="bmNo" value="'+esc(st.no!=null?st.no:'8003')+'" placeholder="Leave blank for manual"></label>'+
+      '<label>Manual Bill Nos. (comma separated, optional)<input id="bmManualNos" placeholder="e.g. 8003, 8005, 8009"></label>'+
+      '<label>Prepared on (optional)<input type="date" id="bmPrep" value="'+today+'"></label>'+
       '<label>Child name<input id="bmChild" list="bmKids" placeholder="Select or type child name"></label>'+
       '<label>Age<input id="bmAge" placeholder="e.g. 4 year 10 month"></label>'+
       '<label>Address<input id="bmAddr" placeholder="Parent / child address"></label>'+
@@ -659,7 +660,7 @@ function drawBillGen(){
       '<label>Rate per session (\u20B9)<input type="number" id="bmRate" min="0" value="500"></label>'+
       '<label>Total per bill (\u20B9, optional)<input type="number" id="bmTotal" min="0" placeholder="e.g. 10000"></label>'+
       '<label>Paid per bill (\u20B9, blank = full paid)<input type="number" id="bmPaid" min="0" placeholder="Auto = Net Amount"></label>'+
-      '<div style="display:flex;gap:8px"><button type="button" class="btn" id="bmGen">Generate Bills</button><button type="button" class="btn ghost" id="bmLoadFees">Load from Fees</button></div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="bmGen">Generate Bills</button><button type="button" class="btn ghost" id="bmBlank">Blank Bill</button><button type="button" class="btn ghost" id="bmLoadFees">Load from Fees</button></div>'+
     '</div></div>'+
     '<div id="bmPreview"></div>';
   document.getElementById('view').innerHTML=h;
@@ -757,6 +758,31 @@ function bindBill(){
     drawDates();
     toast('Cycle apply ho gayi.');
   };
+  function getBillNoForIndex(idx){
+    var manualList=document.getElementById('bmManualNos').value.split(',').map(function(x){return x.trim();}).filter(function(x){return x!=='';});
+    if(manualList.length){
+      return manualList[idx]!=null?manualList[idx]:'';
+    }
+    var rawStart=document.getElementById('bmNo').value.trim();
+    if(!rawStart)return '';
+    var num=parseInt(rawStart,10);
+    if(!isNaN(num)&&String(num)===rawStart)return String(num+idx);
+    return idx===0?rawStart:rawStart+'-'+(idx+1);
+  }
+
+  document.getElementById('bmBlank').onclick=function(){
+    var pages=1;
+    var manualList=document.getElementById('bmManualNos').value.split(',').map(function(x){return x.trim();}).filter(function(x){return x!=='';});
+    if(manualList.length>1)pages=manualList.length;
+    var basePrep=document.getElementById('bmPrep').value;
+    bmBills=[];
+    for(var i=0;i<pages;i++){
+      bmBills.push({billNo:getBillNoForIndex(i),label:'Blank '+(i+1),prepDate:basePrep?fmtD(basePrep):'',rows:[],isBlank:true});
+    }
+    saveBm({no:document.getElementById('bmNo').value.trim(),therapists:bmTherapists});
+    renderBillPreview();
+  };
+
   document.getElementById('bmLoadFees').onclick=function(){
     var ch=document.getElementById('bmChild').value.trim().toLowerCase();
     if(!ch){alert('Child name likhein.');return;}
@@ -769,13 +795,13 @@ function bindBill(){
       if(!groups[ym])groups[ym]=[];
       groups[ym].push({date:r.date||'',therapy:(r.treatment&&r.treatment!=='-')?r.treatment:r.source,charge:Number(r.amount)||0});
     });
-    var startNo=parseInt(document.getElementById('bmNo').value,10)||8003;
-    var basePrep=document.getElementById('bmPrep').value||today;
+    var basePrep=document.getElementById('bmPrep').value;
     bmBills=Object.keys(groups).sort().map(function(ym,idx){
-      return {billNo:String(startNo+idx),label:ym,prepDate:fmtD(basePrep),rows:groups[ym]};
+      return {billNo:getBillNoForIndex(idx),label:ym,prepDate:basePrep?fmtD(basePrep):'',rows:groups[ym],isBlank:false};
     });
     renderBillPreview();
   };
+
   document.getElementById('bmGen').onclick=function(){
     var defTr=document.getElementById('bmTr').value||'OT';
     var rate=Number(document.getElementById('bmRate').value)||0;
@@ -803,8 +829,7 @@ function bindBill(){
       chunks.push({label:'All',dates:dates});
     }
 
-    var startNo=parseInt(document.getElementById('bmNo').value,10)||8003;
-    var basePrep=document.getElementById('bmPrep').value||today;
+    var basePrep=document.getElementById('bmPrep').value;
 
     bmBills=chunks.map(function(ch,bIdx){
       var bDates=ch.dates;
@@ -823,30 +848,37 @@ function bindBill(){
           return {date:d,therapy:tr,charge:c};
         });
       }
-      var prepStr=fmtD(basePrep);
+      var prepStr=basePrep?fmtD(basePrep):'';
       if(ch.label&&ch.label.length===7){
         var parts=ch.label.split('-');
         var y=+parts[0],m=+parts[1];
         var ny=m===12?y+1:y,nm=m===12?1:m+1;
         prepStr='03-'+String(nm).padStart(2,'0')+'-'+ny;
       }
-      return {billNo:String(startNo+bIdx),label:ch.label,prepDate:prepStr,rows:rows};
+      return {billNo:getBillNoForIndex(bIdx),label:ch.label,prepDate:prepStr,rows:rows,isBlank:false};
     });
 
-    saveBm({no:String(startNo+bmBills.length),therapists:bmTherapists});
+    var rawStart=document.getElementById('bmNo').value.trim();
+    var num=parseInt(rawStart,10);
+    if(!isNaN(num)&&String(num)===rawStart){
+      saveBm({no:String(num+bmBills.length),therapists:bmTherapists});
+    }else{
+      saveBm({no:rawStart,therapists:bmTherapists});
+    }
     renderBillPreview();
   };
   drawDates();
 }
 
 function renderSingleSheetHtml(b,child,age,addr,paidInp){
+  var isBlank=!!b.isBlank;
   var gross=b.rows.reduce(function(a,r){return a+(Number(r.charge)||0);},0);
   var paid=paidInp!==''?Number(paidInp):gross;
   var minRows=Math.max(28,b.rows.length);
   var rowsHtml='';
   for(var i=0;i<minRows;i++){
     var r=b.rows[i];
-    if(r){
+    if(r&&!isBlank){
       rowsHtml+='<tr><td style="text-align:center;padding:3px 6px">'+(i+1)+'</td><td style="text-align:center;padding:3px 6px">'+fmtD(r.date)+'</td><td style="text-align:center;padding:3px 6px">'+esc(r.therapy)+'</td><td style="padding:3px 8px"><div style="display:flex;justify-content:space-between"><span>INR</span><span>'+(Number(r.charge)||0)+'</span></div></td></tr>';
     }else{
       rowsHtml+='<tr><td style="text-align:center;padding:3px 6px">'+(i+1)+'</td><td></td><td></td><td></td></tr>';
@@ -861,13 +893,18 @@ function renderSingleSheetHtml(b,child,age,addr,paidInp){
     '</div>';
   }).join('');
 
+  var totalText=isBlank?'&nbsp;':gross.toFixed(2);
+  var netText=isBlank?'':gross.toFixed(2);
+  var paidText=isBlank?'':paid.toFixed(2);
+  var wordText=isBlank?'':(words(gross)+' only');
+
   return '<div class="sheet" style="padding:8mm 10mm;font-size:12px;line-height:1.35;margin-bottom:18px;page-break-after:always">'+
     '<div style="border:2px solid #111">'+
       '<div style="text-align:center;font-size:21px;font-weight:800;padding:6px 4px;border-bottom:2px solid #111;letter-spacing:.3px">'+esc(CENTER.name)+'</div>'+
       '<div style="display:flex;border-bottom:2px solid #111;align-items:stretch">'+
         '<div style="flex:1;border-right:2px solid #111;display:flex;flex-direction:column;justify-content:space-between">'+
           '<div style="display:flex;align-items:stretch">'+thCols+'</div>'+
-          '<div style="padding:4px 8px 6px;font-weight:700;display:flex;align-items:baseline;gap:14px">'+
+          '<div style="padding:4px 8px 6px;font-weight:700;display:flex;align-items:baseline;gap:14px;min-height:34px">'+
             '<span style="font-size:12.5px">Bill No.:-</span>'+
             '<span style="font-size:26px;font-weight:800;line-height:1">'+esc(b.billNo)+'</span>'+
           '</div>'+
@@ -901,16 +938,16 @@ function renderSingleSheetHtml(b,child,age,addr,paidInp){
           '<td style="background:#fff;border:1px solid #111;border-left:0;padding:4px"></td>'+
           '<td style="background:#fff;border:1px solid #111;padding:4px"></td>'+
           '<td style="background:#fff;border:1px solid #111;text-align:center;padding:4px">total.:</td>'+
-          '<td style="background:#fff;border:1px solid #111;border-right:0;text-align:center;padding:4px">'+gross.toFixed(2)+'</td>'+
+          '<td style="background:#fff;border:1px solid #111;border-right:0;text-align:center;padding:4px">'+totalText+'</td>'+
         '</tr></tfoot>'+
       '</table>'+
       '<div style="padding:6px 8px 8px;border-top:1px solid #111;font-weight:700;font-size:11.5px">'+
         '<div>TOTAL CHARGES OF SERVICES/ITEMS</div>'+
         '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:4px">'+
           '<div style="padding-left:60px">'+
-            '<div>NET AMOUNT.:- &nbsp;'+gross.toFixed(2)+'</div>'+
-            '<div>AMOUNT PAID.:- &nbsp;'+paid.toFixed(2)+'</div>'+
-            '<div style="padding-left:38px">AMOUNT IN WORD.:- &nbsp;'+words(gross)+' only</div>'+
+            '<div>NET AMOUNT.:- &nbsp;'+netText+'</div>'+
+            '<div>AMOUNT PAID.:- &nbsp;'+paidText+'</div>'+
+            '<div style="padding-left:38px">AMOUNT IN WORD.:- &nbsp;'+wordText+'</div>'+
           '</div>'+
           '<div style="text-align:center;padding-right:16px">'+
             '<div style="font-style:italic;color:#555;margin-bottom:2px">Authorised Signatory</div>'+
@@ -925,18 +962,32 @@ function renderSingleSheetHtml(b,child,age,addr,paidInp){
 }
 
 function renderBillPreview(){
-  var child=document.getElementById('bmChild').value.trim()||'Student';
+  var child=document.getElementById('bmChild').value.trim();
   var age=document.getElementById('bmAge').value.trim();
   var addr=document.getElementById('bmAddr').value.trim();
   var paidInp=document.getElementById('bmPaid').value.trim();
 
   var sheets=bmBills.map(function(b){return renderSingleSheetHtml(b,child,age,addr,paidInp);}).join('');
 
+  var billNoEditors=bmBills.map(function(b,i){
+    return '<label style="width:150px">Page '+(i+1)+' ('+esc(b.label)+') Bill No.<input data-editbno="'+i+'" value="'+esc(b.billNo)+'" placeholder="Type Bill No."></label>';
+  }).join('');
+
   var h='<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">'+
     '<h2>Generated Bills ('+bmBills.length+' page'+(bmBills.length>1?'s':'')+')</h2>'+
     '<div style="display:flex;gap:8px"><button type="button" class="btn" onclick="openPrintableBill()">Print All / Save PDF</button></div></div>'+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)">'+billNoEditors+'</div>'+
     '<div id="printableSheets">'+sheets+'</div></div>';
   document.getElementById('bmPreview').innerHTML=h;
+
+  document.querySelectorAll('[data-editbno]').forEach(function(inp){
+    inp.oninput=function(){
+      var idx=+this.dataset.editbno;
+      bmBills[idx].billNo=this.value;
+      var updatedSheets=bmBills.map(function(b){return renderSingleSheetHtml(b,child,age,addr,paidInp);}).join('');
+      document.getElementById('printableSheets').innerHTML=updatedSheets;
+    };
+  });
 }
 
 function openPrintableBill(){
