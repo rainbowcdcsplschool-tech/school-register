@@ -354,247 +354,10 @@ function showBill(i){
 }
 function closeBill(){var v=document.getElementById('billView');if(v)v.style.display='none';document.body.classList.remove('billing');}
 
-var BILLGEN_HTML = [
-'<!DOCTYPE html>',
-'<html lang="en">',
-'<head>',
-'<meta charset="UTF-8">',
-'<meta name="viewport" content="width=device-width, initial-scale=1.0">',
-'<title>Rainbow Child Development Center - Bill Generator<\/title>',
-'<style id="pageStyle">@page{size:A4;margin:0}<\/style>',
-'<style>',
-':root{--ink:#111;--line:#222;--muted:#555;--bg:#eef1f5}',
-'*{box-sizing:border-box}',
-'body{margin:0;padding:24px;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif}',
-'.app{max-width:1100px;margin:auto;display:grid;grid-template-columns:330px minmax(0,1fr);gap:22px;align-items:start}',
-'.controls{background:#fff;border:1px solid #d7dce2;border-radius:10px;padding:18px}',
-'h1{font-size:19px;margin:0 0 14px}',
-'.controls h2{font-size:14px;margin:18px 0 9px;padding-bottom:6px;border-bottom:1px solid #e5e7eb}',
-'label{display:block;font-size:12px;font-weight:700;margin:9px 0 4px}',
-'input,textarea,select{width:100%;padding:8px 9px;border:1px solid #cbd1d8;border-radius:5px;font:13px Arial;background:#fff}',
-'textarea{min-height:54px;resize:vertical}',
-'.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}',
-'button{border:0;border-radius:6px;padding:9px 12px;font-weight:700;cursor:pointer;background:#1d4ed8;color:#fff}',
-'button.secondary{background:#e5e7eb;color:#111827}',
-'button.danger{background:#b91c1c}',
-'button:disabled{opacity:.5;cursor:not-allowed}',
-'.hint{color:var(--muted);font-size:11px;line-height:1.45;margin-top:10px}',
-'.msg{display:none;margin-top:10px;padding:8px 10px;border-radius:6px;background:#fff7ed;border:1px solid #fdba74;font-size:12px}',
-'.paper-wrap{overflow:auto}',
-'.invoice{width:210mm;min-height:297mm;margin:0 auto;background:#fff;padding:10mm 9mm 9mm;box-shadow:0 4px 20px #00000018;font-size:10px}',
-'.invoice table{width:100%;border-collapse:collapse}',
-'.invoice td,.invoice th{border:1px solid var(--line);padding:4px 5px;vertical-align:middle}',
-'.brand-title{text-align:center;font-size:17px;font-weight:800;letter-spacing:.25px;padding:4px 0 6px}',
-'.top-grid td{height:58px;vertical-align:top}',
-'.billcol{width:22%}',
-'.addr-grid{margin-top:-1px}',
-'.doctor{line-height:1.45;font-size:9px}',
-'.address{line-height:1.4;font-size:9px}',
-'.bill-number{font-size:21px;font-weight:800;padding:5px 0}',
-'.patient td{height:24px}',
-'.therapy-note{line-height:1.5;padding:7px 3px 5px;font-size:9px}',
-'.items th{font-weight:700;text-align:center;background:#f5f5f5}',
-'.items td{height:20px}',
-'.center{text-align:center}',
-'.items input{border:0;border-radius:0;padding:1px;font:10px Arial;min-width:0;width:100%}',
-'.items input.charge{text-align:right}',
-'.invoice span[data-bind]:empty::before{content:attr(data-ph);color:#9aa3ad}',
-'.items select{border:0;border-radius:0;padding:1px;font:10px Arial;min-width:0;width:100%;background:transparent}',
-'.items input:focus{outline:1px solid #60a5fa;background:#eff6ff}',
-'.row-action{width:24px;text-align:center}',
-'.remove-row{background:transparent;color:#b91c1c;padding:0 3px;font-size:14px}',
-'.totals{margin-top:5px}',
-'.totals td{border:0!important;padding:2px 4px}',
-'.totals .label{text-align:right;font-weight:700}',
-'.totals .value{width:120px;text-align:right;border-bottom:1px solid #777!important}',
-'.amount-words{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 4px;margin-top:4px;font-size:9px}',
-'.signature{text-align:right;margin-top:32px;padding-right:18px;font-size:9px;line-height:1.4}',
-'.invoice [contenteditable="true"]:focus{outline:1px dashed #60a5fa;background:#eff6ff}',
-'.t-card{border:1px solid #e5e7eb;border-radius:6px;padding:8px;margin-bottom:8px;background:#fafafa}',
-'.t-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px}',
-'.t-head span{font-size:11px;font-weight:700}',
-'body.receipt-mode .invoice{width:80mm;min-height:0;padding:5mm 4mm;font-size:9px}',
-'body.receipt-mode .brand-title{font-size:13px}',
-'body.receipt-mode .top-grid td{height:auto}',
-'body.receipt-mode .bill-number{font-size:16px}',
-'body.receipt-mode .items th,body.receipt-mode .items td{padding:3px 2px;font-size:8px}',
-'body.receipt-mode .items th:nth-child(4),body.receipt-mode .items td:nth-child(4){display:none}',
-'body.receipt-mode .signature{margin-top:16px}',
-'@media(max-width:1200px){body{padding:10px}.app{grid-template-columns:1fr}.invoice{margin:0}}',
-'@media print{',
-' body{padding:0;background:#fff}',
-' .controls,.no-print{display:none!important}',
-' .app{display:block;max-width:none}',
-' .paper-wrap{overflow:visible}',
-' .invoice{width:210mm;height:297mm;min-height:0;margin:0;box-shadow:none;padding:8mm 8mm 7mm;overflow:hidden;font-size:9px}',
-' .invoice td,.invoice th{padding:2px 3px}',
-' .items td{height:16px}',
-' .items input{padding:0}',
-' .items select{padding:0;-webkit-appearance:none;appearance:none}',
-' .invoice span[data-bind]:empty::before{content:none}',
-' .items input::placeholder{color:transparent}',
-' .items input[type=date]::-webkit-calendar-picker-indicator{display:none}',
-' .therapy-note{padding:4px 2px;line-height:1.3}',
-' .signature{margin-top:16px}',
-' body.receipt-mode .invoice{width:72mm;height:auto;padding:0;overflow:visible;zoom:1!important}',
-'}',
-'<\/style>',
-'<\/head>',
-'<body>',
-'<div class="app">',
-' <aside class="controls">',
-'  <h1>Bill Generator<\/h1>',
-'  <div class="hint">Edit the fields here, or click text on the bill to edit it directly. Choose the format, then print.<\/div>',
-'  <h2>Center details<\/h2>',
-'  <label for="centerName">Center name<\/label><input id="centerName" value="RAINBOW CHILD DEVELOPMENT CENTER">',
-'  <h2>Therapist details<\/h2>',
-'  <div id="therapistControls"><\/div>',
-'  <div class="btnrow"><button type="button" class="secondary" id="addTherapistBtn">+ Add therapist<\/button><\/div>',
-'  <label for="centerAddress">Center address<\/label><textarea id="centerAddress">1st Floor, A Block, Govt. Hospital, H No. 10, Gali Number 1, Opp. Burari Road, Saroop Vihar, Kaushik Enclave, Indraprasth Colony, Burari, Delhi, 110084<\/textarea>',
-'  <label for="mobile">Mobile<\/label><input id="mobile" value="076783 12089">',
-'  <label for="email">Email<\/label><input id="email" value="rainbowchildschool@gmail.com">',
-'  <h2>Bill &amp; student details<\/h2>',
-'  <label for="billNo">Bill number<\/label><input id="billNo" value="5092">',
-'  <label for="student">Student name<\/label><input id="student" value="Shabd" placeholder="Student name">',
-'  <label for="age">Age<\/label><input id="age" placeholder="Enter age">',
-'  <label for="patientAddress">Address<\/label><input id="patientAddress" placeholder="Enter address">',
-'  <label for="preparedDate">Prepared on<\/label><input id="preparedDate" type="date">',
-'  <h2>Payment<\/h2>',
-'  <label for="paid">Advance / amount paid (\u20b9)<\/label><input id="paid" type="number" min="0" step="0.01" value="15000">',
-'  <h2>Print format<\/h2>',
-'  <label for="printFormat">Choose format<\/label>',
-'  <select id="printFormat"><option value="a4">A4 full-page bill<\/option><option value="receipt">Receipt (80 mm)<\/option><\/select>',
-'  <div class="btnrow">',
-'   <button type="button" id="addRowBtn">+ Add session<\/button>',
-'   <button type="button" id="printBtn">Print / Save PDF<\/button>',
-'   <button type="button" class="secondary" id="resetBtn">Reset sample<\/button>',
-'  <\/div>',
-'  <div class="msg" id="msg"><\/div>',
-'  <p class="hint">In the print window choose \u201cSave as PDF\u201d to make a PDF copy. If Print does nothing, open this file directly in Chrome or Edge (not inside another app or preview) and press Ctrl+P.<\/p>',
-' <\/aside>',
-' <main class="paper-wrap">',
-'  <section class="invoice" id="invoice">',
-'   <div class="brand-title" data-bind="centerName">RAINBOW CHILD DEVELOPMENT CENTER<\/div>',
-'   <table class="top-grid"><tr id="topRow"><\/tr><\/table>',
-'   <table class="addr-grid"><tr><td class="address"><b>Address:<\/b> <span data-bind="centerAddress"><\/span><br><b>Mob.:<\/b> <span data-bind="mobile"><\/span><br><b>E-mail:<\/b> <span data-bind="email"><\/span><\/td><\/tr><\/table>',
-'   <table class="patient">',
-'    <tr><td style="width:60%"><strong>Student Name:-<\/strong> <span data-bind="student" data-ph="Student name">Shabd<\/span><\/td><td><strong>Age:-<\/strong> <span data-bind="age" data-ph="Age"><\/span><\/td><\/tr>',
-'    <tr><td colspan="2"><strong>Address:-<\/strong> <span data-bind="patientAddress" data-ph="Address"><\/span><\/td><\/tr>',
-'    <tr><td colspan="2"><strong>Prepared On:-<\/strong> <span id="preparedDisplay"><\/span><\/td><\/tr>',
-'   <\/table>',
-'   <div class="therapy-note"><strong>Note:-<\/strong> O.T. (Occupational Therapy), S.T. (Speech Therapy), S.E. (Special Education), B.T. (Behavior Therapy), V.T. (Vision Therapy), Physio Therapy.<\/div>',
-'   <table class="items">',
-'    <thead><tr><th style="width:48px">S.No.<\/th><th style="width:110px">Date<\/th><th style="width:90px">Session<\/th><th>Therapy / Details<\/th><th style="width:95px">Charges (\u20b9)<\/th><th class="row-action no-print"><\/th><\/tr><\/thead>',
-'    <tbody id="itemsBody"><\/tbody>',
-'   <\/table>',
-'   <table class="totals">',
-'    <tr><td class="label">Gross Total:<\/td><td class="value" id="grossTotal">0.00<\/td><\/tr>',
-'    <tr><td class="label">Advance / Paid:<\/td><td class="value" id="paidDisplay">0.00<\/td><\/tr>',
-'    <tr><td class="label">Balance Due:<\/td><td class="value" id="balanceDue">0.00<\/td><\/tr>',
-'   <\/table>',
-'   <div class="amount-words"><strong>Amount in Words:<\/strong> <span id="amountWords">Zero Rupees Only<\/span><\/div>',
-'   <div class="signature"><strong>Authorized Signatory<\/strong><br>Amit Saini, Principal<\/div>',
-'  <\/section>',
-' <\/main>',
-'<\/div>',
-'<script>',
-'(function(){',
-' var therapists=[',
-'  {name:"Dr. Dilip Kumar",role:"Occupational Therapist",qual:"BOT, MOT (Neuro)"},',
-'  {name:"Neha Sharma",role:"Speech & Language Pathologist",qual:"MASLP"}',
-' ];',
-' var therapies=["OT","ST","SE","BT","VT","Physio Therapy","OT+ST","OT+SE","ST+SE","OT+ST+SE"];',
-' var rates={"OT":500,"ST":500,"SE":500,"BT":500,"VT":500,"Physio Therapy":500,"OT+ST":1000,"OT+SE":1000,"ST+SE":1000,"OT+ST+SE":1500};',
-' var rows=[];',
-' var ONES=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"],TENS=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];',
-' function two(n){return n<20?ONES[n]:TENS[Math.floor(n/10)]+(n%10?" "+ONES[n%10]:"");}',
-' function three(n){return (n>=100?ONES[Math.floor(n/100)]+" Hundred"+(n%100?" ":""):"")+(n%100?two(n%100):"");}',
-' function numWords(n){n=Math.round(Number(n)||0);if(!n)return "Zero";var s="",c=Math.floor(n/10000000),l=Math.floor(n/100000)%100,t=Math.floor(n/1000)%100,x=n%1000;if(c)s+=three(c)+" Crore ";if(l)s+=two(l)+" Lakh ";if(t)s+=two(t)+" Thousand ";if(x)s+=three(x);return s.trim();}',
-' function fmtDate(d){if(!d)return "";var p=String(d).split("-");return p.length===3?p[2]+"-"+p[1]+"-"+p[0]:d;}',
-' function renderTherapists(){',
-'  var box=document.getElementById("therapistControls"),tr=document.getElementById("topRow");',
-'  box.innerHTML="";tr.innerHTML="";',
-'  therapists.forEach(function(t,idx){',
-'   var card=document.createElement("div");card.className="t-card";',
-'   card.innerHTML=\'<div class="t-head"><span>Therapist \'+(idx+1)+\'<\/span>\'+(therapists.length>1?\'<button type="button" class="danger" style="padding:3px 8px;font-size:11px" data-del="\'+idx+\'">Remove<\/button>\':"")+\'<\/div>\'+',
-'    \'<input placeholder="Name" value="\'+t.name.replace(/"/g,"&quot;")+\'" data-ti="\'+idx+\'" data-tk="name" style="margin-bottom:5px">\'+',
-'    \'<input placeholder="Role" value="\'+t.role.replace(/"/g,"&quot;")+\'" data-ti="\'+idx+\'" data-tk="role" style="margin-bottom:5px">\'+',
-'    \'<input placeholder="Qualification" value="\'+t.qual.replace(/"/g,"&quot;")+\'" data-ti="\'+idx+\'" data-tk="qual">\';',
-'   box.appendChild(card);',
-'   var td=document.createElement("td");td.className="doctor";',
-'   td.innerHTML="<strong>"+(t.name||"")+"<\/strong><br>"+(t.role||"")+(t.qual?"<br>"+t.qual:"");',
-'   tr.appendChild(td);',
-'  });',
-'  var btd=document.createElement("td");btd.className="billcol center";',
-'  btd.innerHTML=\'<div><strong>Bill No.<\/strong><\/div><div class="bill-number" contenteditable="true" id="billNoCell">\'+document.getElementById("billNo").value+\'<\/div>\';',
-'  tr.appendChild(btd);',
-'  document.getElementById("billNoCell").oninput=function(){document.getElementById("billNo").value=this.textContent.trim();};',
-'  box.querySelectorAll("input").forEach(function(inp){inp.oninput=function(){therapists[+this.dataset.ti][this.dataset.tk]=this.value;renderTherapists();};});',
-'  box.querySelectorAll("button[data-del]").forEach(function(btn){btn.onclick=function(){therapists.splice(+this.dataset.del,1);renderTherapists();};});',
-' }',
-' function addRow(r){rows.push(Object.assign({date:"",session:"",therapy:"OT",charge:500},r||{}));renderRows();}',
-' function renderRows(){',
-'  var tb=document.getElementById("itemsBody");tb.innerHTML="";',
-'  var gross=0;',
-'  rows.forEach(function(r,i){',
-'   var c=Number(r.charge)||0;gross+=c;',
-'   var tr=document.createElement("tr");',
-'   var opts=therapies.map(function(th){return "<option value=\\""+th+"\\""+(r.therapy===th?" selected":"")+">"+th+"<\/option>";}).join("");',
-'   tr.innerHTML=\'<td class="center">\'+(i+1)+\'<\/td>\'+',
-'    \'<td><input type="date" value="\'+(r.date||"")+\'" data-i="\'+i+\'" data-f="date"><\/td>\'+',
-'    \'<td><input type="text" value="\'+(r.session||"")+\'" placeholder="e.g. 1" data-i="\'+i+\'" data-f="session"><\/td>\'+',
-'    \'<td><select data-i="\'+i+\'" data-f="therapy">\'+opts+\'<\/select><\/td>\'+',
-'    \'<td><input type="number" class="charge" min="0" step="0.01" value="\'+(r.charge||0)+\'" data-i="\'+i+\'" data-f="charge"><\/td>\'+',
-'    \'<td class="row-action no-print"><button type="button" class="remove-row" title="Remove" data-rm="\'+i+\'">&times;<\/button><\/td>\';',
-'   tb.appendChild(tr);',
-'  });',
-'  tb.querySelectorAll("input,select").forEach(function(el){',
-'   el.onchange=el.oninput=function(){',
-'    var idx=+this.dataset.i,f=this.dataset.f;',
-'    if(f==="therapy"){rows[idx].therapy=this.value;if(rates[this.value]!=null){rows[idx].charge=rates[this.value];renderRows();return;}}',
-'    else if(f==="charge"){rows[idx].charge=Number(this.value)||0;}',
-'    else{rows[idx][f]=this.value;}',
-'    calcTotals();',
-'   };',
-'  });',
-'  tb.querySelectorAll("button[data-rm]").forEach(function(btn){btn.onclick=function(){rows.splice(+this.dataset.rm,1);renderRows();};});',
-'  calcTotals();',
-' }',
-' function calcTotals(){',
-'  var gross=0;rows.forEach(function(r){gross+=Number(r.charge)||0;});',
-'  var paid=Number(document.getElementById("paid").value)||0;',
-'  var bal=gross-paid;',
-'  document.getElementById("grossTotal").textContent=gross.toFixed(2);',
-'  document.getElementById("paidDisplay").textContent=paid.toFixed(2);',
-'  document.getElementById("balanceDue").textContent=bal.toFixed(2);',
-'  document.getElementById("amountWords").textContent=numWords(gross)+" Rupees Only";',
-' }',
-' function bindFields(){',
-'  ["centerName","centerAddress","mobile","email","student","age","patientAddress"].forEach(function(id){',
-'   var ctrl=document.getElementById(id);',
-'   var targets=document.querySelectorAll("[data-bind=\\""+id+"\\"]");',
-'   function sync(){targets.forEach(function(t){t.textContent=ctrl.value;});}',
-'   ctrl.oninput=sync;sync();',
-'  });',
-'  var pd=document.getElementById("preparedDate");',
-'  pd.value=new Date().toISOString().slice(0,10);',
-'  function syncDate(){document.getElementById("preparedDisplay").textContent=fmtDate(pd.value);}',
-'  pd.oninput=syncDate;syncDate();',
-'  document.getElementById("billNo").oninput=function(){var c=document.getElementById("billNoCell");if(c)c.textContent=this.value;};',
-'  document.getElementById("paid").oninput=calcTotals;',
-'  document.getElementById("printFormat").onchange=function(){document.body.classList.toggle("receipt-mode",this.value==="receipt");};',
-'  document.getElementById("addRowBtn").onclick=function(){addRow();};',
-'  document.getElementById("addTherapistBtn").onclick=function(){therapists.push({name:"",role:"",qual:""});renderTherapists();};',
-'  document.getElementById("printBtn").onclick=function(){window.print();};',
-'  document.getElementById("resetBtn").onclick=function(){rows=[];addRow({session:"1",therapy:"OT+ST",charge:1000});};',
-' }',
-' renderTherapists();bindFields();addRow({session:"1",therapy:"OT+ST",charge:1000});',
-'})();',
-'<\/script>',
-'<\/body>',
-'<\/html>'
-].join('\n');
-
+var BM_KEY='schoolBillMemo_v1';
+var bmDates=[],bmTreat={},bmRows=[];
+function loadBm(){try{return JSON.parse(localStorage.getItem(BM_KEY)||'{}');}catch(e){return {};}}
+function saveBm(o){try{localStorage.setItem(BM_KEY,JSON.stringify(Object.assign(loadBm(),o)));}catch(e){}}
 var tab='home',selMonth='ALL',q='',editIdx=null;
 var attSel={date:today,teacher:'',all:false};
 
@@ -647,13 +410,14 @@ function drawMonthBar(){
 function drawHome(){
   var f=rowsFor('fuel'),rp=rowsFor('repair'),sl=rowsFor('salary'),ex=rowsFor('expense'),fe=rowsFor('fees');
   var feeTot=sumAmt(fe);
-  var outTot=sumAmt(f)+sumAmt(rp)+sumAmt(sl)+sumAmt(ex);
+  var salNet=sumAmt(sl.filter(function(r){return r.type!=='Advance recovered';}));
+  var outTot=sumAmt(f)+sumAmt(rp)+salNet+sumAmt(ex);
   var net=feeTot-outTot;
   var html='<div class="stats">'+
     '<div class="stat"><span>Fees collected</span><b>'+inr(feeTot)+'</b></div>'+
     '<div class="stat"><span>Van fuel</span><b>'+inr(sumAmt(f))+'</b></div>'+
     '<div class="stat"><span>Van maintenance &amp; repair</span><b>'+inr(sumAmt(rp))+'</b></div>'+
-    '<div class="stat"><span>Staff salary &amp; advance</span><b>'+inr(sumAmt(sl))+'</b></div>'+
+    '<div class="stat"><span>Staff salary &amp; advance</span><b>'+inr(salNet)+'</b></div>'+
     '<div class="stat"><span>School wages &amp; expenses</span><b>'+inr(sumAmt(ex))+'</b></div>'+
     '<div class="stat"><span>Net balance (Fees &minus; Outflow)</span><b class="'+(net<0?'neg':'')+'">'+inr(net)+'</b></div>'+
     '</div>';
@@ -679,7 +443,8 @@ function fieldInput(f,val){
   var listAttr='';
   if(f.dl==='children')listAttr=' list="dlChildren"';
   else if(f.dl==='teachers')listAttr=' list="teachers"';
-  return '<input name="'+f.k+'" type="'+(f.t==='num'?'number" step="0.01" min="0':'text')+'" value="'+esc(v)+'"'+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+listAttr+(f.opt?'':' required')+'>';
+  var tp=f.t==='num'?'number':(f.t==='date'?'date':'text');
+  return '<input name="'+f.k+'" type="'+tp+'"'+(f.t==='num'?' step="0.01" min="0"':'')+' value="'+esc(v)+'"'+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+listAttr+(f.opt?'':' required')+'>';
 }
 
 function allTeachers(){
@@ -742,7 +507,7 @@ function drawModule(k){
   document.getElementById('view').innerHTML=html;
 
   var qb=document.getElementById('qBox');
-  if(qb)qb.oninput=function(){q=this.value;draw();};
+  if(qb)qb.oninput=function(){q=this.value;var p=this.selectionStart;draw();var n=document.getElementById('qBox');if(n){n.focus();n.setSelectionRange(p,p);}};
 
   var frm=document.getElementById('modForm');
   if(k==='fees'&&frm.elements.treatment&&frm.elements.amount){
@@ -755,23 +520,26 @@ function drawModule(k){
     e.preventDefault();
     var obj={};
     m.fields.forEach(function(f){obj[f.k]=frm.elements[f.k]?frm.elements[f.k].value.trim():'';});
+    if(m.fields.some(function(x){return x.k==='amount';})&&!(Number(obj.amount)>0)){alert('Enter an amount greater than zero.');return;}
     var rec;
     if(cur){
-      DB[k][editIdx]=Object.assign({},cur,obj);
-      rec=DB[k][editIdx];
-      editIdx=null;
-    }else{
-      DB[k].unshift(obj);
-      rec=obj;
+      var old=cur;
+      rec=Object.assign({},cur,obj);rec._u=1;
+      DB[k][editIdx]=rec;editIdx=null;save();draw();
+      if(SHEET_URL&&!old._u)post({action:'delete',module:k,row:clean(old)}).catch(function(){}).then(function(){sendToSheet(k,rec);});
+      else sendToSheet(k,rec);
+      return;
     }
-    save();draw();sendToSheet(k,rec);
+    obj._u=1;DB[k].unshift(obj);save();draw();sendToSheet(k,obj);
   };
 }
 
 function startEdit(k,idx){editIdx=idx;draw();}
 function delRow(k,idx){
   if(!confirm('Delete this entry?'))return;
-  DB[k].splice(idx,1);save();draw();toast('Deleted locally');
+  var gone=DB[k].splice(idx,1)[0];save();
+  if(!gone._u&&SHEET_URL)post({action:'delete',module:k,row:clean(gone)}).catch(function(){});
+  draw();toast('Deleted');
 }
 
 function drawAttendance(){
@@ -833,21 +601,210 @@ function drawAttendance(){
       var checked=row.querySelector('input[type="radio"]:checked');
       var rec={date:attSel.date,teacher:attSel.teacher||(SES&&SES.name)||'',child:childName,status:checked?checked.value:'Present',note:row.querySelector('.att-note').value.trim()};
       var existingIdx=(DB.attendance||[]).findIndex(function(a){return a.date===rec.date&&a.child===rec.child;});
-      if(existingIdx>=0)DB.attendance[existingIdx]=Object.assign({},DB.attendance[existingIdx],rec);
-      else DB.attendance.unshift(rec);
-      save();sendToSheet('attendance',existingIdx>=0?DB.attendance[existingIdx]:rec);draw();
+      if(existingIdx>=0){
+        var oldA=DB.attendance[existingIdx];
+        DB.attendance[existingIdx]=Object.assign({},oldA,rec,{_u:1});
+        if(SHEET_URL&&!oldA._u)post({action:'delete',module:'attendance',row:clean(oldA)}).catch(function(){});
+      }else{rec._u=1;DB.attendance.unshift(rec);}
+      save();sendToSheet('attendance',DB.attendance[existingIdx>=0?existingIdx:0]);draw();
     };
   });
 }
 function delAtt(idx){
   if(!confirm('Delete this attendance entry?'))return;
-  DB.attendance.splice(idx,1);save();draw();toast('Deleted locally');
+  var gone=DB.attendance.splice(idx,1)[0];save();
+  if(!gone._u&&SHEET_URL)post({action:'delete',module:'attendance',row:clean(gone)}).catch(function(){});
+  draw();toast('Deleted');
 }
 
 function drawBillGen(){
-  document.getElementById('view').innerHTML='<div class="panel" style="padding:0;overflow:hidden"><iframe id="bgFrame" title="Bill Generator"></iframe></div>';
-  var f=document.getElementById('bgFrame');
-  f.srcdoc=BILLGEN_HTML;
+  var st=loadBm();
+  var childOpts=(DB.children||[]).map(function(c){return '<option value="'+esc(c.name)+'">';}).join('');
+  var h='<div class="panel"><h2>Bill Generator</h2>'+
+    '<datalist id="bmKids">'+childOpts+'</datalist>'+
+    '<div class="fgrid">'+
+      '<label>Bill no.<input id="bmNo" value="'+esc(st.no||'5093')+'"></label>'+
+      '<label>Prepared on<input type="date" id="bmPrep" value="'+today+'"></label>'+
+      '<label>Child name<input id="bmChild" list="bmKids" placeholder="Select or type child name"></label>'+
+      '<label>Age<input id="bmAge" placeholder="e.g. 6 years"></label>'+
+      '<label>Address<input id="bmAddr" placeholder="Parent / child address"></label>'+
+      '<label>Month<select id="bmMonth">'+MONTH_NAMES.map(function(m,i){return '<option value="'+m+'"'+(i===new Date().getMonth()?' selected':'')+'>'+m+'</option>';}).join('')+'</select></label>'+
+    '</div></div>'+
+    '<div class="panel"><h2>Session Dates &amp; Therapy Cycle</h2>'+
+    '<div class="fgrid">'+
+      '<label>From date<input type="date" id="bdFrom"></label>'+
+      '<label>To date<input type="date" id="bdTo"></label>'+
+      '<label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="bdSun" checked style="width:auto"> Skip Sundays</label>'+
+      '<div style="display:flex;gap:8px"><button type="button" class="btn" id="bdRange">Add range</button><button type="button" class="btn ghost" id="bdClear">Clear</button></div>'+
+    '</div>'+
+    '<div class="fgrid" style="margin-top:10px">'+
+      '<label>Single date<input type="date" id="bdSingle"></label>'+
+      '<div><button type="button" class="btn ghost" id="bdAdd">Add date</button></div>'+
+      '<label>Therapy cycle (comma separated)<input id="bdPat" value="OT, ST, SE"></label>'+
+      '<div><button type="button" class="btn" id="bdCycle">Apply cycle to dates</button></div>'+
+    '</div>'+
+    '<div id="bdChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px"></div></div>'+
+    '<div class="panel"><h2>Fee Calculation &amp; Generate</h2>'+
+    '<div class="fgrid">'+
+      '<label>Default therapy<select id="bmTr">'+Object.keys(PRICE).map(function(k){return '<option value="'+k+'">'+k+'</option>';}).join('')+'</select></label>'+
+      '<label>Sessions in each bill<input type="number" id="bmSess" min="1" max="60" value="20"></label>'+
+      '<label>Rate per session (₹)<input type="number" id="bmRate" min="0" value="500"></label>'+
+      '<label>Month total bill (₹, optional)<input type="number" id="bmTotal" min="0" placeholder="e.g. 10000"></label>'+
+      '<label>Advance / Paid (₹)<input type="number" id="bmPaid" min="0" value="0"></label>'+
+      '<div style="display:flex;gap:8px"><button type="button" class="btn" id="bmGen">Generate Bill</button><button type="button" class="btn ghost" id="bmLoadFees">Load from Fees</button></div>'+
+    '</div></div>'+
+    '<div id="bmPreview"></div>';
+  document.getElementById('view').innerHTML=h;
+  bindBill();
+}
+
+function drawDates(){
+  var box=document.getElementById('bdChips');if(!box)return;
+  bmDates.sort();
+  if(!bmDates.length){box.innerHTML='<span class="empty">No dates selected yet.</span>';return;}
+  box.innerHTML=bmDates.map(function(d){
+    var tr=bmTreat[d]||document.getElementById('bmTr').value||'OT';
+    return '<span class="chip" style="padding:4px 9px;font-size:.82rem;color:var(--ink);background:var(--hi)">'+fmtD(d)+' <b>('+esc(tr)+')</b> <a href="#" data-rmd="'+d+'" style="color:var(--warn);text-decoration:none;margin-left:4px">&times;</a></span>';
+  }).join('');
+  box.querySelectorAll('[data-rmd]').forEach(function(a){
+    a.onclick=function(e){e.preventDefault();var dt=this.dataset.rmd;bmDates=bmDates.filter(function(x){return x!==dt;});delete bmTreat[dt];drawDates();};
+  });
+}
+
+function bindBill(){
+  var childInp=document.getElementById('bmChild');
+  childInp.oninput=function(){
+    var v=this.value.trim().toLowerCase();
+    var c=(DB.children||[]).find(function(x){return String(x.name||'').toLowerCase()===v;});
+    if(c){
+      if(c.age)document.getElementById('bmAge').value=c.age;
+      if(c.address)document.getElementById('bmAddr').value=c.address;
+    }
+  };
+  document.getElementById('bmTr').onchange=function(){
+    var r=PRICE[this.value];
+    if(r!=null)document.getElementById('bmRate').value=r;
+    drawDates();
+  };
+  document.getElementById('bdAdd').onclick=function(){
+    var v=document.getElementById('bdSingle').value;
+    if(!v){alert('Date chunein.');return;}
+    if(bmDates.indexOf(v)<0)bmDates.push(v);
+    drawDates();
+  };
+  document.getElementById('bdRange').onclick=function(){
+    var a=document.getElementById('bdFrom').value,b=document.getElementById('bdTo').value,skip=document.getElementById('bdSun').checked;
+    if(!a){alert('From date chunein.');return;}
+    if(!b){alert('To date chunein.');return;}
+    if(a>b){var t=a;a=b;b=t;}
+    var p1=a.split('-'),p2=b.split('-');
+    var d=new Date(Date.UTC(+p1[0],+p1[1]-1,+p1[2])),end=new Date(Date.UTC(+p2[0],+p2[1]-1,+p2[2])),n=0,added=0;
+    while(d<=end&&n<400){
+      var iso=d.toISOString().slice(0,10);
+      if(!(skip&&d.getUTCDay()===0)&&bmDates.indexOf(iso)<0){bmDates.push(iso);added++;}
+      d=new Date(d.getTime()+86400000);n++;
+    }
+    drawDates();
+    toast(added+' dates add hui.');
+  };
+  document.getElementById('bdClear').onclick=function(){bmDates=[];bmTreat={};drawDates();};
+  document.getElementById('bdCycle').onclick=function(){
+    if(!bmDates.length){alert('Pehle dates add karein.');return;}
+    var pat=document.getElementById('bdPat').value.split(',').map(function(x){return x.trim();}).filter(Boolean);
+    if(!pat.length){alert('Cycle likhein, jaise OT, ST, SE');return;}
+    bmDates.sort();
+    bmDates.forEach(function(d,i){bmTreat[d]=pat[i%pat.length];});
+    drawDates();
+    toast('Cycle apply ho gayi.');
+  };
+  document.getElementById('bmLoadFees').onclick=function(){
+    var ch=document.getElementById('bmChild').value.trim().toLowerCase();
+    var mo=document.getElementById('bmMonth').value;
+    if(!ch){alert('Child name likhein.');return;}
+    var matches=(DB.fees||[]).filter(function(r){
+      return String(r.child||'').toLowerCase()===ch && (!mo || r.month===mo || monthOf(r.date)===mo);
+    });
+    if(!matches.length){alert('Is child ke liye is month ki koi fee entry nahi mili.');return;}
+    bmRows=matches.map(function(r,idx){
+      return {date:r.date||'',session:r.sessionNo||String(idx+1),therapy:(r.treatment&&r.treatment!=='-')?r.treatment:r.source,charge:Number(r.amount)||0};
+    });
+    renderBillPreview();
+  };
+  document.getElementById('bmGen').onclick=function(){
+    var defTr=document.getElementById('bmTr').value||'OT';
+    var rate=Number(document.getElementById('bmRate').value)||0;
+    var tot=Number(document.getElementById('bmTotal').value)||0;
+    var sessCount=Math.max(1,parseInt(document.getElementById('bmSess').value,10)||1);
+    var dates=bmDates.slice().sort();
+    if(!dates.length){
+      for(var i=0;i<sessCount;i++)dates.push('');
+    }
+    if(tot>0){
+      var each=Math.floor((tot/dates.length)*100)/100;
+      var rem=Math.round((tot - each*dates.length)*100)/100;
+      bmRows=dates.map(function(d,i){
+        var tr=bmTreat[d]||defTr;
+        return {date:d,session:String(i+1),therapy:tr,charge:i===dates.length-1?Math.round((each+rem)*100)/100:each};
+      });
+    }else{
+      bmRows=dates.map(function(d,i){
+        var tr=bmTreat[d]||defTr;
+        var c=(bmTreat[d]&&PRICE[bmTreat[d]]!=null)?PRICE[bmTreat[d]]:rate;
+        return {date:d,session:String(i+1),therapy:tr,charge:c};
+      });
+    }
+    saveBm({no:document.getElementById('bmNo').value.trim()});
+    renderBillPreview();
+  };
+  drawDates();
+}
+
+function renderBillPreview(){
+  var no=document.getElementById('bmNo').value.trim()||'5093';
+  var prep=fmtD(document.getElementById('bmPrep').value||today);
+  var child=document.getElementById('bmChild').value.trim()||'Student';
+  var age=document.getElementById('bmAge').value.trim();
+  var addr=document.getElementById('bmAddr').value.trim();
+  var paid=Number(document.getElementById('bmPaid').value)||0;
+  var gross=bmRows.reduce(function(a,r){return a+(Number(r.charge)||0);},0);
+  var bal=gross-paid;
+
+  var rowsHtml=bmRows.map(function(r,i){
+    return '<tr><td style="text-align:center">'+(i+1)+'</td><td>'+fmtD(r.date)+'</td><td style="text-align:center">'+esc(r.session)+'</td><td>'+esc(r.therapy)+'</td><td class="n">'+inr(r.charge)+'</td></tr>';
+  }).join('');
+
+  var h='<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">'+
+    '<h2>Bill Preview (Bill #'+esc(no)+')</h2>'+
+    '<div style="display:flex;gap:8px"><button type="button" class="btn" onclick="openPrintableBill()">Print / Save PDF</button></div></div>'+
+    '<div id="printableSheet" class="sheet" style="border:1px solid #ccc">'+
+      '<div class="rb"></div>'+
+      '<div class="bh"><h2>'+esc(CENTER.name)+'</h2><p>'+esc(CENTER.addr)+'</p><p><b>Mobile:</b> '+esc(CENTER.mobile)+'</p></div>'+
+      '<h3>THERAPY BILL</h3>'+
+      '<div class="meta"><div><b>Bill no.:</b> '+esc(no)+'</div><div><b>Prepared on:</b> '+prep+'</div></div>'+
+      '<div class="meta"><div><b>Student name:</b> '+esc(child)+'</div>'+(age?'<div><b>Age:</b> '+esc(age)+'</div>':'')+'</div>'+
+      (addr?'<div class="meta"><div><b>Address:</b> '+esc(addr)+'</div></div>':'')+
+      '<table><thead><tr><th>S.No.</th><th>Date</th><th>Session</th><th>Therapy / Details</th><th class="n">Charges (₹)</th></tr></thead>'+
+      '<tbody>'+rowsHtml+'</tbody>'+
+      '<tfoot>'+
+        '<tr><td colspan="4" class="n">Gross Total</td><td class="n">'+inr(gross)+'</td></tr>'+
+        '<tr><td colspan="4" class="n">Advance / Paid</td><td class="n">'+inr(paid)+'</td></tr>'+
+        '<tr><td colspan="4" class="n">Balance Due</td><td class="n">'+inr(bal)+'</td></tr>'+
+      '</tfoot></table>'+
+      '<p><b>Amount in words:</b> Rupees '+words(gross)+' only</p>'+
+      '<div class="sign"><div>Parent / Guardian signature</div><div>Authorised signature (Amit Saini, Principal)</div></div>'+
+      '<p class="ty">Thank you.</p>'+
+    '</div></div>';
+  document.getElementById('bmPreview').innerHTML=h;
+}
+
+function openPrintableBill(){
+  var sheet=document.getElementById('printableSheet');
+  if(!sheet)return;
+  var v=document.getElementById('billView');
+  if(!v){v=document.createElement('div');v.id='billView';document.body.appendChild(v);}
+  v.innerHTML='<div class="bar"><button class="btn" onclick="window.print()">Print / Save as PDF</button><button class="btn ghost" style="background:#fff;color:#111" onclick="closeBill()">Close</button></div>'+sheet.outerHTML;
+  v.style.display='block';
+  document.body.classList.add('billing');
 }
 
 function draw(){
