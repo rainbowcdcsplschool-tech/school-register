@@ -355,7 +355,11 @@ function showBill(i){
 function closeBill(){var v=document.getElementById('billView');if(v)v.style.display='none';document.body.classList.remove('billing');}
 
 var BM_KEY='schoolBillMemo_v1';
-var bmDates=[],bmTreat={},bmRows=[];
+var bmDates=[],bmTreat={},bmBills=[];
+var bmTherapists=[
+  {name:'Dr. Dilip kumar',role:'Speech Therapist',reg:'Reg. No.:-B10196'},
+  {name:'Neha Sharma',role:'Occupational Therapist',reg:'Reg. No.:-'}
+];
 function loadBm(){try{return JSON.parse(localStorage.getItem(BM_KEY)||'{}');}catch(e){return {};}}
 function saveBm(o){try{localStorage.setItem(BM_KEY,JSON.stringify(Object.assign(loadBm(),o)));}catch(e){}}
 var tab='home',selMonth='ALL',q='',editIdx=null;
@@ -619,20 +623,21 @@ function delAtt(idx){
 
 function drawBillGen(){
   var st=loadBm();
+  if(st.therapists&&st.therapists.length)bmTherapists=st.therapists;
   var childOpts=(DB.children||[]).map(function(c){return '<option value="'+esc(c.name)+'">';}).join('');
-  var h='<div class="panel"><h2>Bill Generator</h2>'+
+  var h='<div class="panel"><h2>Bill Generator (Multi-Month &amp; Multi-Therapist)</h2>'+
     '<datalist id="bmKids">'+childOpts+'</datalist>'+
     '<div class="fgrid">'+
-      '<label>Bill no.<input id="bmNo" value="'+esc(st.no||'8003')+'"></label>'+
+      '<label>Starting Bill No.<input id="bmNo" value="'+esc(st.no||'8003')+'"></label>'+
       '<label>Prepared on<input type="date" id="bmPrep" value="'+today+'"></label>'+
-      '<label>Therapist / Doctor<input id="bmDoc" value="'+esc(st.doc||'Dr. Dilip kumar')+'"></label>'+
-      '<label>Designation &amp; Reg. No.<input id="bmRole" value="'+esc(st.role||'Speech Therapist | Reg. No.:-B10196')+'"></label>'+
       '<label>Child name<input id="bmChild" list="bmKids" placeholder="Select or type child name"></label>'+
       '<label>Age<input id="bmAge" placeholder="e.g. 4 year 10 month"></label>'+
       '<label>Address<input id="bmAddr" placeholder="Parent / child address"></label>'+
-      '<label>Month<select id="bmMonth">'+MONTH_NAMES.map(function(m,i){return '<option value="'+m+'"'+(i===new Date().getMonth()?' selected':'')+'>'+m+'</option>';}).join('')+'</select></label>'+
-    '</div></div>'+
-    '<div class="panel"><h2>Session Dates &amp; Therapy Cycle</h2>'+
+    '</div>'+
+    '<div style="margin-top:14px"><b>Therapists (Left to Right in Header):</b> <button type="button" class="btn ghost" id="bmAddTh" style="padding:4px 10px;font-size:.82rem;margin-left:8px">+ Add Therapist</button></div>'+
+    '<div id="bmThBox" class="fgrid" style="margin-top:8px"></div>'+
+    '</div>'+
+    '<div class="panel"><h2>Session Dates &amp; Therapy Cycle (Multi-Month)</h2>'+
     '<div class="fgrid">'+
       '<label>From date<input type="date" id="bdFrom"></label>'+
       '<label>To date<input type="date" id="bdTo"></label>'+
@@ -646,24 +651,52 @@ function drawBillGen(){
       '<div><button type="button" class="btn" id="bdCycle">Apply cycle to dates</button></div>'+
     '</div>'+
     '<div id="bdChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px"></div></div>'+
-    '<div class="panel"><h2>Fee Calculation &amp; Generate</h2>'+
+    '<div class="panel"><h2>Fee Calculation &amp; Multi-Month Split</h2>'+
     '<div class="fgrid">'+
       '<label>Default therapy<select id="bmTr">'+Object.keys(PRICE).map(function(k){return '<option value="'+k+'">'+k+'</option>';}).join('')+'</select></label>'+
-      '<label>Sessions in each bill<input type="number" id="bmSess" min="1" max="60" value="20"></label>'+
-      '<label>Rate per session (₹)<input type="number" id="bmRate" min="0" value="500"></label>'+
-      '<label>Month total bill (₹, optional)<input type="number" id="bmTotal" min="0" placeholder="e.g. 10000"></label>'+
-      '<label>Advance / Paid (₹)<input type="number" id="bmPaid" min="0" value="0"></label>'+
-      '<div style="display:flex;gap:8px"><button type="button" class="btn" id="bmGen">Generate Bill</button><button type="button" class="btn ghost" id="bmLoadFees">Load from Fees</button></div>'+
+      '<label>Split mode<select id="bmSplit"><option value="month">Month-wise (1 bill per calendar month)</option><option value="sessions">By max sessions per bill</option><option value="single">All dates in 1 bill</option></select></label>'+
+      '<label>Max sessions per bill<input type="number" id="bmSess" min="1" max="60" value="20"></label>'+
+      '<label>Rate per session (\u20B9)<input type="number" id="bmRate" min="0" value="500"></label>'+
+      '<label>Total per bill (\u20B9, optional)<input type="number" id="bmTotal" min="0" placeholder="e.g. 10000"></label>'+
+      '<label>Paid per bill (\u20B9, blank = full paid)<input type="number" id="bmPaid" min="0" placeholder="Auto = Net Amount"></label>'+
+      '<div style="display:flex;gap:8px"><button type="button" class="btn" id="bmGen">Generate Bills</button><button type="button" class="btn ghost" id="bmLoadFees">Load from Fees</button></div>'+
     '</div></div>'+
     '<div id="bmPreview"></div>';
   document.getElementById('view').innerHTML=h;
+  renderTherapistInputs();
   bindBill();
+}
+
+function renderTherapistInputs(){
+  var box=document.getElementById('bmThBox');if(!box)return;
+  box.innerHTML=bmTherapists.map(function(t,i){
+    return '<div style="border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg)">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span style="font-size:.8rem;font-weight:700">Therapist '+(i+1)+'</span>'+
+      (bmTherapists.length>1?'<button type="button" class="x" data-delth="'+i+'" title="Remove">&times;</button>':'')+'</div>'+
+      '<input placeholder="Name (e.g. Dr. Dilip kumar)" value="'+esc(t.name)+'" data-ti="'+i+'" data-tk="name" style="margin-bottom:5px;background:var(--card)">'+
+      '<input placeholder="Role (e.g. Speech Therapist)" value="'+esc(t.role)+'" data-ti="'+i+'" data-tk="role" style="margin-bottom:5px;background:var(--card)">'+
+      '<input placeholder="Reg. No. (e.g. Reg. No.:-B10196)" value="'+esc(t.reg)+'" data-ti="'+i+'" data-tk="reg" style="background:var(--card)">'+
+    '</div>';
+  }).join('');
+  box.querySelectorAll('input').forEach(function(inp){
+    inp.oninput=function(){
+      bmTherapists[+this.dataset.ti][this.dataset.tk]=this.value;
+      saveBm({therapists:bmTherapists});
+    };
+  });
+  box.querySelectorAll('[data-delth]').forEach(function(btn){
+    btn.onclick=function(){
+      bmTherapists.splice(+this.dataset.delth,1);
+      saveBm({therapists:bmTherapists});
+      renderTherapistInputs();
+    };
+  });
 }
 
 function drawDates(){
   var box=document.getElementById('bdChips');if(!box)return;
   bmDates.sort();
-  if(!bmDates.length){box.innerHTML='<span class="empty">No dates selected yet.</span>';return;}
+  if(!bmDates.length){box.innerHTML='<span class="empty">No dates selected yet. Select From &amp; To across multiple months and click Add range.</span>';return;}
   box.innerHTML=bmDates.map(function(d){
     var tr=bmTreat[d]||document.getElementById('bmTr').value||'OT';
     return '<span class="chip" style="padding:4px 9px;font-size:.82rem;color:var(--ink);background:var(--hi)">'+fmtD(d)+' <b>('+esc(tr)+')</b> <a href="#" data-rmd="'+d+'" style="color:var(--warn);text-decoration:none;margin-left:4px">&times;</a></span>';
@@ -674,6 +707,11 @@ function drawDates(){
 }
 
 function bindBill(){
+  document.getElementById('bmAddTh').onclick=function(){
+    bmTherapists.push({name:'',role:'',reg:''});
+    saveBm({therapists:bmTherapists});
+    renderTherapistInputs();
+  };
   var childInp=document.getElementById('bmChild');
   childInp.oninput=function(){
     var v=this.value.trim().toLowerCase();
@@ -721,14 +759,20 @@ function bindBill(){
   };
   document.getElementById('bmLoadFees').onclick=function(){
     var ch=document.getElementById('bmChild').value.trim().toLowerCase();
-    var mo=document.getElementById('bmMonth').value;
     if(!ch){alert('Child name likhein.');return;}
-    var matches=(DB.fees||[]).filter(function(r){
-      return String(r.child||'').toLowerCase()===ch && (!mo || r.month===mo || monthOf(r.date)===mo);
+    var matches=(DB.fees||[]).filter(function(r){return String(r.child||'').toLowerCase()===ch;});
+    if(!matches.length){alert('Is child ke liye koi fee entry nahi mili.');return;}
+    matches.sort(function(a,b){return String(a.date||'').localeCompare(String(b.date||''));});
+    var groups={};
+    matches.forEach(function(r){
+      var ym=String(r.date||'').slice(0,7)||'All';
+      if(!groups[ym])groups[ym]=[];
+      groups[ym].push({date:r.date||'',therapy:(r.treatment&&r.treatment!=='-')?r.treatment:r.source,charge:Number(r.amount)||0});
     });
-    if(!matches.length){alert('Is child ke liye is month ki koi fee entry nahi mili.');return;}
-    bmRows=matches.map(function(r,idx){
-      return {date:r.date||'',session:r.sessionNo||String(idx+1),therapy:(r.treatment&&r.treatment!=='-')?r.treatment:r.source,charge:Number(r.amount)||0};
+    var startNo=parseInt(document.getElementById('bmNo').value,10)||8003;
+    var basePrep=document.getElementById('bmPrep').value||today;
+    bmBills=Object.keys(groups).sort().map(function(ym,idx){
+      return {billNo:String(startNo+idx),label:ym,prepDate:fmtD(basePrep),rows:groups[ym]};
     });
     renderBillPreview();
   };
@@ -736,46 +780,72 @@ function bindBill(){
     var defTr=document.getElementById('bmTr').value||'OT';
     var rate=Number(document.getElementById('bmRate').value)||0;
     var tot=Number(document.getElementById('bmTotal').value)||0;
-    var sessCount=Math.max(1,parseInt(document.getElementById('bmSess').value,10)||1);
+    var sessCount=Math.max(1,parseInt(document.getElementById('bmSess').value,10)||20);
+    var splitMode=document.getElementById('bmSplit').value;
     var dates=bmDates.slice().sort();
     if(!dates.length){
       for(var i=0;i<sessCount;i++)dates.push('');
     }
-    if(tot>0){
-      var each=Math.floor((tot/dates.length)*100)/100;
-      var rem=Math.round((tot - each*dates.length)*100)/100;
-      bmRows=dates.map(function(d,i){
-        var tr=bmTreat[d]||defTr;
-        return {date:d,session:String(i+1),therapy:tr,charge:i===dates.length-1?Math.round((each+rem)*100)/100:each};
+    var chunks=[];
+    if(splitMode==='month'&&dates[0]){
+      var map={},order=[];
+      dates.forEach(function(d){
+        var ym=d.slice(0,7);
+        if(!map[ym]){map[ym]=[];order.push(ym);}
+        map[ym].push(d);
       });
+      order.forEach(function(ym){chunks.push({label:ym,dates:map[ym]});});
+    }else if(splitMode==='sessions'){
+      for(var k=0;k<dates.length;k+=sessCount){
+        chunks.push({label:'Part '+(Math.floor(k/sessCount)+1),dates:dates.slice(k,k+sessCount)});
+      }
     }else{
-      bmRows=dates.map(function(d,i){
-        var tr=bmTreat[d]||defTr;
-        var c=(bmTreat[d]&&PRICE[bmTreat[d]]!=null)?PRICE[bmTreat[d]]:rate;
-        return {date:d,session:String(i+1),therapy:tr,charge:c};
-      });
+      chunks.push({label:'All',dates:dates});
     }
-    saveBm({no:document.getElementById('bmNo').value.trim(),doc:document.getElementById('bmDoc').value.trim(),role:document.getElementById('bmRole').value.trim()});
+
+    var startNo=parseInt(document.getElementById('bmNo').value,10)||8003;
+    var basePrep=document.getElementById('bmPrep').value||today;
+
+    bmBills=chunks.map(function(ch,bIdx){
+      var bDates=ch.dates;
+      var rows;
+      if(tot>0){
+        var each=Math.floor((tot/bDates.length)*100)/100;
+        var rem=Math.round((tot - each*bDates.length)*100)/100;
+        rows=bDates.map(function(d,i){
+          var tr=bmTreat[d]||defTr;
+          return {date:d,therapy:tr,charge:i===bDates.length-1?Math.round((each+rem)*100)/100:each};
+        });
+      }else{
+        rows=bDates.map(function(d){
+          var tr=bmTreat[d]||defTr;
+          var c=(bmTreat[d]&&PRICE[bmTreat[d]]!=null)?PRICE[bmTreat[d]]:rate;
+          return {date:d,therapy:tr,charge:c};
+        });
+      }
+      var prepStr=fmtD(basePrep);
+      if(ch.label&&ch.label.length===7){
+        var parts=ch.label.split('-');
+        var y=+parts[0],m=+parts[1];
+        var ny=m===12?y+1:y,nm=m===12?1:m+1;
+        prepStr='03-'+String(nm).padStart(2,'0')+'-'+ny;
+      }
+      return {billNo:String(startNo+bIdx),label:ch.label,prepDate:prepStr,rows:rows};
+    });
+
+    saveBm({no:String(startNo+bmBills.length),therapists:bmTherapists});
     renderBillPreview();
   };
   drawDates();
 }
 
-function renderBillPreview(){
-  var no=document.getElementById('bmNo').value.trim()||'8003';
-  var prep=fmtD(document.getElementById('bmPrep').value||today);
-  var doc=document.getElementById('bmDoc').value.trim()||CENTER.doc;
-  var roleParts=(document.getElementById('bmRole').value.trim()||'Speech Therapist | Reg. No.:-B10196').split('|');
-  var child=document.getElementById('bmChild').value.trim()||'Student';
-  var age=document.getElementById('bmAge').value.trim();
-  var addr=document.getElementById('bmAddr').value.trim();
-  var paid=Number(document.getElementById('bmPaid').value)||0;
-  var gross=bmRows.reduce(function(a,r){return a+(Number(r.charge)||0);},0);
-
-  var minRows=Math.max(28,bmRows.length);
+function renderSingleSheetHtml(b,child,age,addr,paidInp){
+  var gross=b.rows.reduce(function(a,r){return a+(Number(r.charge)||0);},0);
+  var paid=paidInp!==''?Number(paidInp):gross;
+  var minRows=Math.max(28,b.rows.length);
   var rowsHtml='';
   for(var i=0;i<minRows;i++){
-    var r=bmRows[i];
+    var r=b.rows[i];
     if(r){
       rowsHtml+='<tr><td style="text-align:center;padding:3px 6px">'+(i+1)+'</td><td style="text-align:center;padding:3px 6px">'+fmtD(r.date)+'</td><td style="text-align:center;padding:3px 6px">'+esc(r.therapy)+'</td><td style="padding:3px 8px"><div style="display:flex;justify-content:space-between"><span>INR</span><span>'+(Number(r.charge)||0)+'</span></div></td></tr>';
     }else{
@@ -783,77 +853,96 @@ function renderBillPreview(){
     }
   }
 
-  var h='<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">'+
-    '<h2>Bill Preview (Bill #'+esc(no)+')</h2>'+
-    '<div style="display:flex;gap:8px"><button type="button" class="btn" onclick="openPrintableBill()">Print / Save PDF</button></div></div>'+
-    '<div id="printableSheet" class="sheet" style="padding:8mm 10mm;font-size:12px;line-height:1.35">'+
-      '<div style="border:2px solid #111">'+
-        '<div style="text-align:center;font-size:21px;font-weight:800;padding:6px 4px;border-bottom:2px solid #111;letter-spacing:.3px">'+esc(CENTER.name)+'</div>'+
-        '<div style="display:flex;border-bottom:2px solid #111">'+
-          '<div style="width:45%;padding:6px 8px;border-right:2px solid #111;font-weight:700;font-size:12.5px">'+
-            '<div>'+esc(doc)+'</div>'+
-            roleParts.map(function(p){return '<div>'+esc(p.trim())+'</div>';}).join('')+
-            '<div style="margin-top:6px;display:flex;align-items:baseline;gap:12px"><span>Bill No.:-</span><span style="font-size:26px;font-weight:800;line-height:1">'+esc(no)+'</span></div>'+
-          '</div>'+
-          '<div style="width:55%;padding:6px 8px;font-size:12px">'+
-            '<div>H. No 10, Gali No. 1, 1st Floor, A-Block</div>'+
-            '<div>Kaushik Enclave, Opp. Burari Govt.</div>'+
-            '<div>hospital, Burari, Delhi-110084</div>'+
-            '<div>Mo.:-'+esc(CENTER.mobile)+'</div>'+
-            '<div>E-mail-'+esc(CENTER.email)+'</div>'+
-          '</div>'+
+  var thCols=bmTherapists.map(function(t){
+    return '<div style="flex:1;padding:6px 8px;border-right:2px solid #111;font-weight:700;font-size:12px">'+
+      '<div>'+esc(t.name)+'</div>'+
+      (t.role?'<div>'+esc(t.role)+'</div>':'')+
+      (t.reg?'<div>'+esc(t.reg)+'</div>':'')+
+    '</div>';
+  }).join('');
+
+  return '<div class="sheet" style="padding:8mm 10mm;font-size:12px;line-height:1.35;margin-bottom:18px;page-break-after:always">'+
+    '<div style="border:2px solid #111">'+
+      '<div style="text-align:center;font-size:21px;font-weight:800;padding:6px 4px;border-bottom:2px solid #111;letter-spacing:.3px">'+esc(CENTER.name)+'</div>'+
+      '<div style="display:flex;border-bottom:2px solid #111;align-items:stretch">'+
+        thCols+
+        '<div style="width:155px;flex:none;padding:6px 8px;border-right:2px solid #111;font-weight:700;display:flex;flex-direction:column;justify-content:center">'+
+          '<div style="font-size:12px">Bill No.:-</div>'+
+          '<div style="font-size:26px;font-weight:800;line-height:1.1">'+esc(b.billNo)+'</div>'+
         '</div>'+
-        '<div style="padding:6px 12px;font-weight:700;font-size:11.5px">'+
-          '<div style="display:flex;justify-content:space-between;max-width:520px;margin:0 auto 3px"><span>Student Name.:- &nbsp;'+esc(child)+'</span><span>Age.:- &nbsp;&nbsp;'+esc(age)+'</span></div>'+
-          '<div style="text-align:center">Address.:- &nbsp;&nbsp;'+esc(addr)+'</div>'+
-        '</div>'+
-        '<div style="padding:4px 8px 6px;font-weight:700;font-size:11px;border-bottom:2px solid #111">'+
-          '<div>1.Occupational Therapy=OT</div>'+
-          '<div>2.Speech Therapy=ST</div>'+
-          '<div>3.Special Education=SE</div>'+
-        '</div>'+
-        '<table style="width:100%;border-collapse:collapse;margin:0;font-size:11.5px;font-weight:700">'+
-          '<thead><tr>'+
-            '<th style="width:52px;text-align:center;background:#fff;border:1px solid #111;border-left:0;padding:4px">S. No.</th>'+
-            '<th style="width:130px;text-align:center;background:#fff;border:1px solid #111;padding:4px">Date</th>'+
-            '<th style="width:185px;text-align:center;background:#fff;border:1px solid #111;padding:4px">TREATMENT/SESSION</th>'+
-            '<th style="text-align:center;background:#fff;border:1px solid #111;border-right:0;padding:4px">CHARGES FOR THE THERAPY(RS)</th>'+
-          '</tr></thead>'+
-          '<tbody>'+rowsHtml+'</tbody>'+
-          '<tfoot><tr>'+
-            '<td style="background:#fff;border:1px solid #111;border-left:0;padding:4px"></td>'+
-            '<td style="background:#fff;border:1px solid #111;padding:4px"></td>'+
-            '<td style="background:#fff;border:1px solid #111;text-align:center;padding:4px">total.:</td>'+
-            '<td style="background:#fff;border:1px solid #111;border-right:0;text-align:center;padding:4px">'+gross.toFixed(2)+'</td>'+
-          '</tr></tfoot>'+
-        '</table>'+
-        '<div style="padding:6px 8px 8px;border-top:1px solid #111;font-weight:700;font-size:11.5px">'+
-          '<div>TOTAL CHARGES OF SERVICES/ITEMS</div>'+
-          '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:4px">'+
-            '<div style="padding-left:60px">'+
-              '<div>NET AMOUNT.:- &nbsp;'+gross.toFixed(2)+'</div>'+
-              '<div>AMOUNT PAID.:- &nbsp;'+paid.toFixed(2)+'</div>'+
-              '<div style="padding-left:38px">AMOUNT IN WORD.:- &nbsp;'+words(gross)+' only</div>'+
-            '</div>'+
-            '<div style="text-align:center;padding-right:16px">'+
-              '<div style="font-style:italic;color:#555;margin-bottom:2px">Authorised Signatory</div>'+
-              '<div style="color:#2b3a67;font-size:13px">Rainbow</div>'+
-              '<div style="color:#2b3a67;font-size:10.5px">Child Development Centre &amp; Spl. School</div>'+
-            '</div>'+
-          '</div>'+
-          '<div style="text-align:center;margin-top:14px">Prepare on date:- &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+prep+'</div>'+
+        '<div style="width:235px;flex:none;padding:6px 8px;font-size:11.5px">'+
+          '<div>H. No 10, Gali No. 1, 1st Floor, A-Block</div>'+
+          '<div>Kaushik Enclave, Opp. Burari Govt.</div>'+
+          '<div>hospital, Burari, Delhi-110084</div>'+
+          '<div>Mo.:-'+esc(CENTER.mobile)+'</div>'+
+          '<div>E-mail-'+esc(CENTER.email)+'</div>'+
         '</div>'+
       '</div>'+
-    '</div></div>';
+      '<div style="padding:6px 12px;font-weight:700;font-size:11.5px">'+
+        '<div style="display:flex;justify-content:space-between;max-width:520px;margin:0 auto 3px"><span>Student Name.:- &nbsp;'+esc(child)+'</span><span>Age.:- &nbsp;&nbsp;'+esc(age)+'</span></div>'+
+        '<div style="text-align:center">Address.:- &nbsp;&nbsp;'+esc(addr)+'</div>'+
+      '</div>'+
+      '<div style="padding:4px 8px 6px;font-weight:700;font-size:11px;border-bottom:2px solid #111">'+
+        '<div>1.Occupational Therapy=OT</div>'+
+        '<div>2.Speech Therapy=ST</div>'+
+        '<div>3.Special Education=SE</div>'+
+      '</div>'+
+      '<table style="width:100%;border-collapse:collapse;margin:0;font-size:11.5px;font-weight:700">'+
+        '<thead><tr>'+
+          '<th style="width:52px;text-align:center;background:#fff;border:1px solid #111;border-left:0;padding:4px">S. No.</th>'+
+          '<th style="width:130px;text-align:center;background:#fff;border:1px solid #111;padding:4px">Date</th>'+
+          '<th style="width:185px;text-align:center;background:#fff;border:1px solid #111;padding:4px">TREATMENT/SESSION</th>'+
+          '<th style="text-align:center;background:#fff;border:1px solid #111;border-right:0;padding:4px">CHARGES FOR THE THERAPY(RS)</th>'+
+        '</tr></thead>'+
+        '<tbody>'+rowsHtml+'</tbody>'+
+        '<tfoot><tr>'+
+          '<td style="background:#fff;border:1px solid #111;border-left:0;padding:4px"></td>'+
+          '<td style="background:#fff;border:1px solid #111;padding:4px"></td>'+
+          '<td style="background:#fff;border:1px solid #111;text-align:center;padding:4px">total.:</td>'+
+          '<td style="background:#fff;border:1px solid #111;border-right:0;text-align:center;padding:4px">'+gross.toFixed(2)+'</td>'+
+        '</tr></tfoot>'+
+      '</table>'+
+      '<div style="padding:6px 8px 8px;border-top:1px solid #111;font-weight:700;font-size:11.5px">'+
+        '<div>TOTAL CHARGES OF SERVICES/ITEMS</div>'+
+        '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:4px">'+
+          '<div style="padding-left:60px">'+
+            '<div>NET AMOUNT.:- &nbsp;'+gross.toFixed(2)+'</div>'+
+            '<div>AMOUNT PAID.:- &nbsp;'+paid.toFixed(2)+'</div>'+
+            '<div style="padding-left:38px">AMOUNT IN WORD.:- &nbsp;'+words(gross)+' only</div>'+
+          '</div>'+
+          '<div style="text-align:center;padding-right:16px">'+
+            '<div style="font-style:italic;color:#555;margin-bottom:2px">Authorised Signatory</div>'+
+            '<div style="color:#2b3a67;font-size:13px">Rainbow</div>'+
+            '<div style="color:#2b3a67;font-size:10.5px">Child Development Centre &amp; Spl. School</div>'+
+          '</div>'+
+        '</div>'+
+        '<div style="text-align:center;margin-top:14px">Prepare on date:- &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+esc(b.prepDate)+'</div>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+
+function renderBillPreview(){
+  var child=document.getElementById('bmChild').value.trim()||'Student';
+  var age=document.getElementById('bmAge').value.trim();
+  var addr=document.getElementById('bmAddr').value.trim();
+  var paidInp=document.getElementById('bmPaid').value.trim();
+
+  var sheets=bmBills.map(function(b){return renderSingleSheetHtml(b,child,age,addr,paidInp);}).join('');
+
+  var h='<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">'+
+    '<h2>Generated Bills ('+bmBills.length+' page'+(bmBills.length>1?'s':'')+')</h2>'+
+    '<div style="display:flex;gap:8px"><button type="button" class="btn" onclick="openPrintableBill()">Print All / Save PDF</button></div></div>'+
+    '<div id="printableSheets">'+sheets+'</div></div>';
   document.getElementById('bmPreview').innerHTML=h;
 }
 
 function openPrintableBill(){
-  var sheet=document.getElementById('printableSheet');
-  if(!sheet)return;
+  var box=document.getElementById('printableSheets');
+  if(!box)return;
   var v=document.getElementById('billView');
   if(!v){v=document.createElement('div');v.id='billView';document.body.appendChild(v);}
-  v.innerHTML='<div class="bar"><button class="btn" onclick="window.print()">Print / Save as PDF</button><button class="btn ghost" style="background:#fff;color:#111" onclick="closeBill()">Close</button></div>'+sheet.outerHTML;
+  v.innerHTML='<div class="bar"><button class="btn" onclick="window.print()">Print / Save as PDF</button><button class="btn ghost" style="background:#fff;color:#111" onclick="closeBill()">Close</button></div>'+box.innerHTML;
   v.style.display='block';
   document.body.classList.add('billing');
 }
