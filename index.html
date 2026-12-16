@@ -853,8 +853,8 @@ function renderSingleSheetHtml(b,child,age,addr,paidInp){
     }
   }
 
-  var thCols=bmTherapists.map(function(t){
-    return '<div style="flex:1;padding:6px 8px;border-right:2px solid #111;font-weight:700;font-size:12px">'+
+  var thCols=bmTherapists.map(function(t,idx){
+    return '<div style="flex:1;padding:6px 8px;'+(idx<bmTherapists.length-1?'border-right:1.5px solid #111;':'')+'font-weight:700;font-size:12px">'+
       '<div>'+esc(t.name)+'</div>'+
       (t.role?'<div>'+esc(t.role)+'</div>':'')+
       (t.reg?'<div>'+esc(t.reg)+'</div>':'')+
@@ -865,12 +865,14 @@ function renderSingleSheetHtml(b,child,age,addr,paidInp){
     '<div style="border:2px solid #111">'+
       '<div style="text-align:center;font-size:21px;font-weight:800;padding:6px 4px;border-bottom:2px solid #111;letter-spacing:.3px">'+esc(CENTER.name)+'</div>'+
       '<div style="display:flex;border-bottom:2px solid #111;align-items:stretch">'+
-        thCols+
-        '<div style="width:155px;flex:none;padding:6px 8px;border-right:2px solid #111;font-weight:700;display:flex;flex-direction:column;justify-content:center">'+
-          '<div style="font-size:12px">Bill No.:-</div>'+
-          '<div style="font-size:26px;font-weight:800;line-height:1.1">'+esc(b.billNo)+'</div>'+
+        '<div style="flex:1;border-right:2px solid #111;display:flex;flex-direction:column;justify-content:space-between">'+
+          '<div style="display:flex;align-items:stretch">'+thCols+'</div>'+
+          '<div style="padding:4px 8px 6px;font-weight:700;display:flex;align-items:baseline;gap:14px">'+
+            '<span style="font-size:12.5px">Bill No.:-</span>'+
+            '<span style="font-size:26px;font-weight:800;line-height:1">'+esc(b.billNo)+'</span>'+
+          '</div>'+
         '</div>'+
-        '<div style="width:235px;flex:none;padding:6px 8px;font-size:11.5px">'+
+        '<div style="width:245px;flex:none;padding:6px 8px;font-size:11.5px">'+
           '<div>H. No 10, Gali No. 1, 1st Floor, A-Block</div>'+
           '<div>Kaushik Enclave, Opp. Burari Govt.</div>'+
           '<div>hospital, Burari, Delhi-110084</div>'+
